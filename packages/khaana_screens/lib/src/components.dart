@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'brand_assets.g.dart';
 import 'tokens.dart';
 
 enum KhaanaButtonVariant { primary, secondary, ghost }
@@ -13,38 +14,48 @@ class BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final file = switch (variant) {
-      BrandLogoVariant.stacked => 'assets/brand/khaanago-logo.png',
-      BrandLogoVariant.onLight => 'assets/brand/khaanago-wordmark.png',
-      BrandLogoVariant.onDark => 'assets/brand/khaanago-wordmark.png',
-    };
-    final height = variant == BrandLogoVariant.stacked ? 160.0 : 28.0;
-    return Image.asset(
-      file,
-      package: 'khaana_screens',
-      height: height,
-      fit: BoxFit.contain,
-      errorBuilder: (_, _, _) => _WordmarkFallback(variant: variant),
-    );
-  }
-}
+    if (variant == BrandLogoVariant.stacked) {
+      return Image.memory(
+        kKhaanaLogoDarkPng,
+        height: 156,
+        fit: BoxFit.contain,
+        gaplessPlayback: true,
+      );
+    }
 
-class _WordmarkFallback extends StatelessWidget {
-  const _WordmarkFallback({required this.variant});
-
-  final BrandLogoVariant variant;
-
-  @override
-  Widget build(BuildContext context) {
-    final onPrimary = variant == BrandLogoVariant.stacked;
     final onDark = variant == BrandLogoVariant.onDark;
-    final base = onPrimary || onDark ? KhaanaColors.onBrand : KhaanaColors.ink;
-    final accent = onPrimary ? KhaanaColors.onBrand : KhaanaColors.brand;
-    final size = variant == BrandLogoVariant.stacked ? 28.0 : 20.0;
-    return Text.rich(TextSpan(style: TextStyle(fontSize: size, height: 1.2, fontWeight: FontWeight.w800, color: base), children: [
-      const TextSpan(text: 'Khaana'),
-      TextSpan(text: 'Go', style: TextStyle(color: accent)),
-    ]));
+    final markBytes = onDark ? kKhaanaMarkDarkPng : kKhaanaMarkLightPng;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Transform.translate(
+          offset: const Offset(0, -2),
+          child: Image.memory(
+            markBytes,
+            height: onDark ? 28 : 25,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text.rich(
+          TextSpan(
+            style: TextStyle(
+              fontSize: onDark ? 22 : 20,
+              height: 1.0,
+              fontWeight: FontWeight.w800,
+              letterSpacing: onDark ? -0.6 : -0.5,
+              color: onDark ? KhaanaColors.cream : KhaanaColors.ink,
+            ),
+            children: const [
+              TextSpan(text: 'khaana'),
+              TextSpan(text: 'Go', style: TextStyle(color: KhaanaColors.brand)),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -63,6 +74,116 @@ class BrandAppBarTitle extends StatelessWidget {
         const SizedBox(width: KhaanaSpace.s2),
         Flexible(child: Text(title, overflow: TextOverflow.ellipsis)),
       ]),
+    );
+  }
+}
+
+class OrderProgressStep {
+  const OrderProgressStep({required this.step, required this.total, required this.label});
+
+  final int step;
+  final int total;
+  final String label;
+
+  double get fraction => total <= 0 ? 0 : (step / total).clamp(0.0, 1.0);
+}
+
+OrderProgressStep? orderProgressFor(String screenId, {bool hasOrder = false}) {
+  const total = 9;
+  return switch (screenId) {
+    'E3-US1-UI1' || 'E3-US1-UI4' => const OrderProgressStep(step: 0, total: total, label: 'Choose a kitchen'),
+    'E3-US1-UI2' => const OrderProgressStep(step: 1, total: total, label: 'Menu'),
+    'E3-US1-UI3' => const OrderProgressStep(step: 2, total: total, label: 'Item'),
+    'E4-US1-UI1' || 'E4-US2-UI1' => const OrderProgressStep(step: 3, total: total, label: 'Customize'),
+    'E3-US2-UI1' => const OrderProgressStep(step: 4, total: total, label: 'Cart'),
+    'E14-US2-UI1' => const OrderProgressStep(step: 5, total: total, label: 'Delivery'),
+    'E5-US3-UI1' => const OrderProgressStep(step: 6, total: total, label: 'Time slot'),
+    'E3-US3-UI1' || 'E3-US3-UI2' => const OrderProgressStep(step: 7, total: total, label: 'Payment'),
+    'E3-US2-UI2' => const OrderProgressStep(step: 8, total: total, label: 'Review order'),
+    'E3-US4-UI2' => const OrderProgressStep(step: 9, total: total, label: 'Order placed'),
+    'E17-US1-UI1' => hasOrder
+        ? const OrderProgressStep(step: 9, total: total, label: 'Order placed')
+        : const OrderProgressStep(step: 0, total: total, label: 'Start an order'),
+    _ => null,
+  };
+}
+
+class OrderProgressBar extends StatelessWidget {
+  const OrderProgressBar({super.key, required this.progress});
+
+  final OrderProgressStep progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = progress.step > 0;
+    final complete = progress.step >= progress.total;
+    final counter = complete
+        ? 'Complete'
+        : active
+            ? 'Step ${progress.step} of ${progress.total}'
+            : '0%';
+    return Semantics(
+      label: 'Order progress: ${progress.label}, step ${progress.step} of ${progress.total}',
+      child: Container(
+        key: const Key('order-progress-bar'),
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(KhaanaSpace.s4, KhaanaSpace.s2, KhaanaSpace.s4, KhaanaSpace.s3),
+        decoration: const BoxDecoration(
+          color: KhaanaColors.white,
+          border: Border(bottom: BorderSide(color: KhaanaColors.line)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    progress.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: KhaanaType.caption.copyWith(
+                      color: active ? KhaanaColors.ink : KhaanaColors.muted,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  counter,
+                  style: KhaanaType.caption.copyWith(
+                    color: active ? KhaanaColors.brandText : KhaanaColors.muted,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: KhaanaSpace.s2),
+            Row(
+              children: [
+                for (var index = 0; index < progress.total; index++) ...[
+                  if (index > 0) const SizedBox(width: KhaanaSpace.s1),
+                  Expanded(
+                    child: AnimatedContainer(
+                      key: Key('order-progress-segment-$index'),
+                      duration: KhaanaMotion.page,
+                      curve: KhaanaMotion.ease,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: index < progress.step ? KhaanaColors.brand : KhaanaColors.cream,
+                        borderRadius: BorderRadius.circular(KhaanaRadius.pill),
+                        border: Border.all(
+                          color: index < progress.step ? KhaanaColors.brand : KhaanaColors.line,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

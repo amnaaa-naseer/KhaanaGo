@@ -7,7 +7,7 @@ import 'tokens.dart';
 
 enum KhaanaViewState { normal, loading, empty, error }
 
-/// Brand square logo asset (`khaanago-logo.png`) with fallback icon.
+/// Clean transparent brand mark without an orange box background.
 class KhaanaLogo extends StatelessWidget {
   const KhaanaLogo({super.key, this.size = 44, this.borderRadius = 12});
 
@@ -16,30 +16,19 @@ class KhaanaLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(borderRadius),
-      child: Image.asset(
-        'assets/brand/khaanago-logo.png',
-        package: 'khaana_design',
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: KhaanaColors.orange,
-            borderRadius: BorderRadius.circular(borderRadius),
-          ),
-          alignment: Alignment.center,
-          child: Icon(Icons.restaurant_rounded, color: KhaanaColors.charcoal, size: size * 0.56),
-        ),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? const Color(0xFFF7EBD6) : KhaanaColors.charcoal;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Center(
+        child: Icon(Icons.location_on_rounded, color: fg, size: size * 0.72),
       ),
     );
   }
 }
 
-/// Brand horizontal wordmark asset (`khaanago-wordmark.png`) with styled text fallback.
+/// Clean transparent horizontal wordmark (`khaanaGo`) without an orange background box.
 class KhaanaWordmark extends StatelessWidget {
   const KhaanaWordmark({super.key, this.height = 28});
 
@@ -47,28 +36,21 @@ class KhaanaWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
-      child: Image.asset(
-        'assets/brand/khaanago-wordmark.png',
-        package: 'khaana_design',
-        height: height,
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            color: KhaanaColors.orange,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Text(
-            'khaanaGo',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-              color: KhaanaColors.charcoal,
-            ),
-          ),
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fontSize = height * 0.78;
+    return Text.rich(
+      TextSpan(
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          fontSize: fontSize,
+          height: 1.1,
+          letterSpacing: -0.6,
+          color: dark ? const Color(0xFFF7EBD6) : KhaanaColors.charcoal,
         ),
+        children: const [
+          TextSpan(text: 'khaana'),
+          TextSpan(text: 'Go', style: TextStyle(color: KhaanaColors.orange)),
+        ],
       ),
     );
   }

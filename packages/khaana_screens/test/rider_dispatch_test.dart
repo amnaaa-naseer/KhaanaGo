@@ -49,4 +49,63 @@ void main() {
     await tester.pump();
     expect(find.text('That code does not match. The delivery stays incomplete.'), findsOneWidget);
   });
+
+  testWidgets('rider home never shows customer ordering menus and follows delivery-only navigation', (tester) async {
+    final api = MemoryKhaanaApi();
+    api.orders.add({
+      'id': 'KG-1050',
+      'status': 'ready',
+      'slotLabel': '7:30 PM',
+      'vendorName': 'BakeCharm',
+      'customer': 'Ayesha Khan',
+      'code': '123456',
+      'riderId': 'rider',
+      'rider': {'id': 'rider', 'name': 'Hamza Ali', 'vehicle': 'Motorbike'},
+    });
+
+    await tester.pumpWidget(KhaanaApp(role: 'rider', api: api, homeId: 'E13-US2-UI2'));
+    await tester.pump();
+    await tester.pump();
+
+    // Never shows restaurant ordering cards, customer checkout actions, or "offline and online" header text
+    expect(find.text('Home: offline and online'), findsNothing);
+    expect(find.text('Lazeez Karahi'), findsNothing);
+    expect(find.text('Margalla Grill'), findsNothing);
+    expect(find.text('Add to cart'), findsNothing);
+    expect(find.text('Place order'), findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+
+    // Navigate through rider-only tabs: Deliveries -> Earnings -> Profile -> Settings
+    await tester.tap(find.text('Deliveries'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Pickup at BakeCharm'), findsOneWidget);
+
+    await tester.tap(find.text('Pick up'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Head to drop-off'), findsWidgets);
+
+    await tester.enterText(find.byType(TextField), '123456');
+    await tester.pump();
+    await tester.tap(find.text('Deliver'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('KG-1050 delivered'), findsOneWidget);
+
+    await tester.tap(find.text('Earnings'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Rs 180'), findsWidgets);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Hamza Ali'), findsOneWidget);
+    await tester.tap(find.text('Settings'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Navigation preference'), findsOneWidget);
+    expect(find.text('Chocolate fudge cake'), findsNothing);
+  });
 }

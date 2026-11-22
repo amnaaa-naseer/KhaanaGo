@@ -55,6 +55,61 @@ void main() {
     expect(api.orders.first['lines'][0]['note'], 'No nuts');
     expect(api.orders.first['total'], 3880);
     expect(find.textContaining(api.orders.first['id'] as String), findsWidgets);
+    expect(tester.widget<OrderProgressBar>(find.byType(OrderProgressBar)).progress.fraction, 1.0);
+  });
+
+  testWidgets('order progress bar starts empty on home and fills across each checkout step', (tester) async {
+    final api = MemoryKhaanaApi();
+    await tester.pumpWidget(KhaanaApp(role: 'customer', api: api, homeId: 'E3-US1-UI1'));
+    await tester.pump();
+    await tester.pump();
+
+    OrderProgressStep currentProgress() => tester.widget<OrderProgressBar>(find.byType(OrderProgressBar)).progress;
+
+    expect(currentProgress().step, 0);
+    expect(currentProgress().fraction, 0.0);
+    expect(find.byKey(const Key('order-progress-segment-0')), findsOneWidget);
+    expect(find.byKey(const Key('order-progress-segment-8')), findsOneWidget);
+
+    await tester.tap(find.text('BakeCharm'));
+    await tester.pump();
+    await tester.pump();
+    expect(currentProgress().step, 1);
+
+    await tester.tap(find.text('Chocolate fudge cake'));
+    await tester.pump();
+    await tester.pump();
+    expect(currentProgress().step, 2);
+
+    await tester.tap(find.text('Add to cart'));
+    await tester.pump();
+    await tester.pump();
+    expect(currentProgress().step, 3);
+
+    await tester.tap(find.text('Save customization'));
+    await tester.pump();
+    await tester.pump();
+    expect(currentProgress().step, 4);
+
+    await tester.tap(find.text('Choose delivery'));
+    await tester.pump();
+    await tester.pump();
+    expect(currentProgress().step, 5);
+
+    await tester.tap(find.text('Choose a slot'));
+    await tester.pump();
+    await tester.pump();
+    expect(currentProgress().step, 6);
+
+    await tester.tap(find.text('Hold this slot'));
+    await tester.pump();
+    await tester.pump();
+    expect(currentProgress().step, 7);
+
+    await tester.tap(find.text('Review order'));
+    await tester.pump();
+    await tester.pump();
+    expect(currentProgress().step, 8);
   });
 
   test('a client price cannot replace the menu price', () async {

@@ -39,6 +39,8 @@ class _ScreenPageState extends State<ScreenPage> {
   String _slot = '1830';
   String _payment = 'Cash on delivery';
   var _qty = 1;
+  var _riderOnline = true;
+  Timer? _riderPoll;
   final _deliveryCode = TextEditingController();
   final _identifier = TextEditingController();
   final _password = TextEditingController();
@@ -53,6 +55,21 @@ class _ScreenPageState extends State<ScreenPage> {
       _fields[clause] = TextEditingController();
     }
     _load();
+    if (widget.role == 'rider' && const {'E13-US2-UI2', 'E13-US1-UI1', 'E13-US4-UI1', 'E13-US1-UI3', 'E13-US3-UI1', 'E13-US3-UI2'}.contains(widget.spec.id)) {
+      _riderPoll = Timer.periodic(const Duration(seconds: 3), (_) => _refreshQuietly());
+    }
+  }
+
+  Future<void> _refreshQuietly() async {
+    try {
+      final data = await widget.api.state(role: widget.role);
+      if (!mounted) return;
+      setState(() {
+        _data = data;
+        _loading = false;
+        _error = null;
+      });
+    } catch (_) {}
   }
 
   void _onSession() {
@@ -61,6 +78,7 @@ class _ScreenPageState extends State<ScreenPage> {
 
   @override
   void dispose() {
+    _riderPoll?.cancel();
     _session.removeListener(_onSession);
     for (final controller in _fields.values) {
       controller.dispose();
@@ -109,7 +127,7 @@ class _ScreenPageState extends State<ScreenPage> {
     return Theme(
       data: theme,
       child: Scaffold(
-        backgroundColor: splash ? KhaanaColors.brand : KhaanaColors.background,
+        backgroundColor: splash ? KhaanaColors.charcoal : KhaanaColors.background,
         appBar: splash ? null : AppBar(
           title: BrandAppBarTitle(title: widget.spec.title, onLongPress: widget.onDevToggle),
           actions: [
@@ -133,24 +151,74 @@ class _ScreenPageState extends State<ScreenPage> {
   }
 
   Widget _body() {
+    final splash = kBrandSplashIds.contains(widget.spec.id);
+    final bare = widget.role == 'customer' && (widget.spec.id == 'E3-US1-UI1' || widget.spec.id == 'E17-US1-UI1');
     final Widget content;
     final trackingReady = widget.spec.id == 'E17-US1-UI1' && _session.activeOrder != null;
     if (_preview == 'loading' || (_loading && !trackingReady)) {
-      content = Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const KhaanaSkeleton(), const SizedBox(height: KhaanaSpace.s3), Text('Loading', style: KhaanaType.body.copyWith(color: kBrandSplashIds.contains(widget.spec.id) ? KhaanaColors.onBrand : null))]));
+      content = Center(
+        child: Padding(
+          padding: KhaanaSpace.page,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (splash) ...[
+              const BrandLogo(),
+              const SizedBox(height: KhaanaSpace.s5),
+            ] else if (bare) ...[
+              const BrandLogo(variant: BrandLogoVariant.onLight),
+              const SizedBox(height: KhaanaSpace.s4),
+            ],
+            const KhaanaSkeleton(),
+            const SizedBox(height: KhaanaSpace.s3),
+            Text('Loading', style: KhaanaType.body.copyWith(color: splash ? KhaanaColors.cream : null)),
+          ]),
+        ),
+      );
     } else if (_preview == 'error' || _error != null) {
-      content = KhaanaErrorState(title: 'Something went wrong', message: 'We could not load this page. Please try again.', actionLabel: 'Try again', onRetry: _load);
+      final errWidget = KhaanaErrorState(title: 'Something went wrong', message: 'We could not load this page. Please try again.', actionLabel: 'Try again', onRetry: _load);
+      content = splash
+          ? Center(
+              child: Padding(
+                padding: KhaanaSpace.page,
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const BrandLogo(),
+                  const SizedBox(height: KhaanaSpace.s5),
+                  KhaanaCard(child: errWidget),
+                ]),
+              ),
+            )
+          : bare
+              ? Padding(
+                  padding: KhaanaSpace.page,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Align(alignment: Alignment.centerLeft, child: BrandLogo(variant: BrandLogoVariant.onLight)),
+                    const SizedBox(height: KhaanaSpace.s5),
+                    Expanded(child: errWidget),
+                  ]),
+                )
+              : errWidget;
     } else if (_preview == 'empty') {
-      content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(widget.spec.title, style: KhaanaType.title),
-        KhaanaEmptyState(message: 'Nothing to show yet.', action: KhaanaButton(label: 'Refresh', onPressed: _load)),
-      ]);
+      content = Padding(
+        padding: KhaanaSpace.page,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (splash) ...[
+            const Center(child: BrandLogo()),
+            const SizedBox(height: KhaanaSpace.s5),
+          ] else if (bare) ...[
+            const Align(alignment: Alignment.centerLeft, child: BrandLogo(variant: BrandLogoVariant.onLight)),
+            const SizedBox(height: KhaanaSpace.s4),
+          ],
+          Text(widget.spec.title, style: KhaanaType.title.copyWith(color: splash ? KhaanaColors.cream : null)),
+          const SizedBox(height: KhaanaSpace.s3),
+          KhaanaEmptyState(message: 'Nothing to show yet.', action: KhaanaButton(label: 'Refresh', onPressed: _load)),
+        ]),
+      );
     } else if (widget.spec.ownerOnly && widget.role == 'vendor_staff') {
       content = _message(widget.spec.title, 'You do not have access to this page.', 'Back', () => widget.onOpen('E7-US3-UI1'));
     } else {
       content = ListView(
         padding: KhaanaSpace.page,
         children: [
-          if (_notice != null) Padding(padding: const EdgeInsets.only(bottom: KhaanaSpace.s3), child: Text(_notice!, style: KhaanaType.body.copyWith(color: kBrandSplashIds.contains(widget.spec.id) ? KhaanaColors.onBrand : null))),
+          if (_notice != null) Padding(padding: const EdgeInsets.only(bottom: KhaanaSpace.s3), child: Text(_notice!, style: KhaanaType.body.copyWith(color: splash ? KhaanaColors.cream : null))),
           _familyBody(),
         ],
       );
@@ -285,10 +353,12 @@ class _ScreenPageState extends State<ScreenPage> {
   }
 
   Widget _dashboard(Map<String, dynamic> data) {
+    if (widget.spec.role == 'rider' || widget.role == 'rider') {
+      return _riderHome(data);
+    }
     final orders = (data['orders'] as List?) ?? [];
     final finance = (data['finance'] as Map?) ?? {};
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (widget.spec.role == 'rider') ..._riderAlerts(data),
       Wrap(spacing: 8, runSpacing: 8, children: [
         _stat('Orders', '${orders.length}'),
         _stat('Revenue', 'Rs ${finance['revenue'] ?? 0}'),
@@ -297,6 +367,61 @@ class _ScreenPageState extends State<ScreenPage> {
       const SizedBox(height: 12),
       ..._vendorCards(data),
       _primary('Save ${widget.spec.title}', _save),
+    ]);
+  }
+
+  Widget _riderHome(Map<String, dynamic> data) {
+    final orders = ((data['orders'] as List?) ?? []).whereType<Map>().map(Map<String, dynamic>.from).toList();
+    final active = orders.where((order) {
+      final status = '${order['status']}';
+      return status == 'ready' || status == 'ready_for_pickup' || status == 'picked_up';
+    }).toList();
+    final delivered = orders.where((order) => '${order['status']}' == 'delivered').toList();
+    final riders = ((data['riders'] as List?) ?? []).whereType<Map>().toList();
+    final vehicle = riders.isNotEmpty ? '${riders.first['vehicle'] ?? 'Motorbike'}' : 'Motorbike';
+    final earnings = delivered.length * 180;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (active.isNotEmpty) ..._riderAlerts(data),
+      KhaanaCard(
+        padding: const EdgeInsets.symmetric(horizontal: KhaanaSpace.s3, vertical: KhaanaSpace.s2),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_riderOnline ? 'Online for deliveries' : 'Offline', style: KhaanaType.heading),
+                  Text(
+                    _riderOnline ? '$vehicle · Approved · Ready for pickups' : '$vehicle · Go online for pickup alerts',
+                    style: KhaanaType.caption,
+                  ),
+                ],
+              ),
+            ),
+            Switch(
+              value: _riderOnline,
+              activeThumbColor: KhaanaColors.brand,
+              onChanged: (value) => setState(() => _riderOnline = value),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: KhaanaSpace.s3),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        _stat('Active trips', '${active.length}'),
+        _stat('Delivered', '${delivered.length}'),
+        _stat('Earnings', 'Rs $earnings'),
+      ]),
+      if (active.isEmpty) ...[
+        const SizedBox(height: KhaanaSpace.s3),
+        KhaanaEmptyState(
+          message: _riderOnline
+              ? 'No pickups right now. Orders appear here as soon as a kitchen marks them Ready.'
+              : 'You are offline. Switch online to receive pickup alerts.',
+        ),
+      ],
+      const SizedBox(height: KhaanaSpace.s3),
+      _primary('Refresh pickups', _load),
     ]);
   }
 
@@ -316,28 +441,40 @@ class _ScreenPageState extends State<ScreenPage> {
     final id = '${order['id']}';
     final status = '${order['status']}';
     final pickup = status == 'ready' || status == 'ready_for_pickup';
+    final customerName = '${order['customer'] ?? ''}'.trim();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(KhaanaSpace.s3),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(pickup ? 'Pickup alert' : 'Out for delivery', style: const TextStyle(fontWeight: FontWeight.w800)),
+          Row(
+            children: [
+              Expanded(child: Text(pickup ? 'Pickup alert' : 'Out for delivery', style: const TextStyle(fontWeight: FontWeight.w800))),
+              KhaanaStatusBadge(label: pickup ? 'Ready' : 'Picked up', tone: pickup ? 'available' : 'info'),
+            ],
+          ),
           const SizedBox(height: 8),
           Text('$id · ${order['vendorName'] ?? 'Kitchen'} · ${order['slotLabel'] ?? ''}'),
-          if (pickup)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: KhaanaButton(label: 'Pick up', onPressed: () => _advance(id, 'pickup', role: 'rider')),
-            ),
+          if (customerName.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('Customer: $customerName', style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.muted)),
+          ],
+          const SizedBox(height: 12),
+          if (pickup) ...[
+            KhaanaButton(label: 'Pick up', tall: true, onPressed: () => _advance(id, 'pickup', role: 'rider')),
+            const SizedBox(height: 8),
+            KhaanaButton(label: 'Open pickup route', variant: KhaanaButtonVariant.ghost, onPressed: () => widget.onOpen('E13-US1-UI1')),
+          ],
           if (!pickup) ...[
             TextField(
               controller: _deliveryCode,
+              keyboardType: TextInputType.number,
               decoration: const InputDecoration(labelText: '6-digit delivery code'),
               onSubmitted: (code) => _advance(id, 'deliver', role: 'rider', code: code),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: KhaanaButton(label: 'Deliver', onPressed: () => _advance(id, 'deliver', role: 'rider', code: _deliveryCode.text)),
-            ),
+            const SizedBox(height: 8),
+            KhaanaButton(label: 'Deliver', tall: true, onPressed: () => _advance(id, 'deliver', role: 'rider', code: _deliveryCode.text)),
+            const SizedBox(height: 8),
+            KhaanaButton(label: 'Open drop-off route', variant: KhaanaButtonVariant.ghost, onPressed: () => widget.onOpen('E13-US3-UI1')),
           ],
         ]),
       ),
@@ -428,6 +565,9 @@ class _ScreenPageState extends State<ScreenPage> {
   }
 
   Widget _list(Map<String, dynamic> data) {
+    if (widget.spec.role == 'rider' || widget.role == 'rider') {
+      return _riderSettings();
+    }
     final menu = ((data['menu'] as List?) ?? []).cast<Map>();
     final query = _fields.values.first;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -445,7 +585,34 @@ class _ScreenPageState extends State<ScreenPage> {
     ]);
   }
 
+  Widget _riderSettings() {
+    final items = const [
+      ('Navigation preference', 'In-app map or external maps', 'E13-US5-UI1'),
+      ('Display and alerts', 'High-contrast mode and pickup alert volume', 'E16-US2-UI1'),
+      ('Data saver', 'Lighter map and GPS recovery', 'E16-US3-UI1'),
+      ('Tariff settings', 'Base fare and per-kilometre rate', 'E15-US1-UI1'),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final (title, subtitle, target) in items)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(title),
+          subtitle: Text(subtitle),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => widget.onOpen(target),
+        ),
+      const SizedBox(height: KhaanaSpace.s3),
+      _primary('Sign out', () {
+        _session.signOut();
+        widget.onOpen('E1-US2-UI2');
+      }),
+    ]);
+  }
+
   Widget _finance(Map<String, dynamic> data) {
+    if (widget.spec.role == 'rider' || widget.role == 'rider') {
+      return _riderEarnings(data);
+    }
     final finance = (data['finance'] as Map?) ?? {};
     final invoices = ((data['invoices'] as List?) ?? []).cast<Map>();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -455,6 +622,38 @@ class _ScreenPageState extends State<ScreenPage> {
       for (final invoice in invoices) Text('${invoice['id']} · Rs ${invoice['total']} · ${invoice['status']}'),
       if (invoices.isEmpty) const Text('No invoices yet. A delivered order creates one.'),
       _primary('Record note', _save),
+    ]);
+  }
+
+  Widget _riderEarnings(Map<String, dynamic> data) {
+    final orders = ((data['orders'] as List?) ?? []).whereType<Map>().map(Map<String, dynamic>.from).toList();
+    final delivered = orders.where((order) => '${order['status']}' == 'delivered').toList();
+    final earnings = delivered.length * 180;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        _stat('Deliveries', '${delivered.length}'),
+        _stat('Shift earnings', 'Rs $earnings'),
+        _stat('Base + distance', delivered.isEmpty ? 'Rs 0' : 'Rs 180 / trip'),
+      ]),
+      const SizedBox(height: KhaanaSpace.s3),
+      if (delivered.isEmpty)
+        const KhaanaEmptyState(message: 'No completed deliveries yet. Earnings update once an order is delivered.')
+      else
+        for (final order in delivered)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('${order['id']} · ${order['vendorName'] ?? 'Kitchen'}'),
+            subtitle: Text('Delivered · Slot ${order['slotLabel'] ?? '—'}'),
+            trailing: const Text('Rs 180', style: TextStyle(fontWeight: FontWeight.w800)),
+            onTap: () => widget.onOpen('E15-US3-UI2'),
+          ),
+      const SizedBox(height: KhaanaSpace.s3),
+      if (widget.spec.id != 'E15-US3-UI1')
+        KhaanaButton(label: 'View shift invoice', variant: KhaanaButtonVariant.ghost, onPressed: () => widget.onOpen('E15-US3-UI1')),
+      if (widget.spec.id != 'E1-US2-UI10')
+        KhaanaButton(label: 'Delivery history', variant: KhaanaButtonVariant.ghost, onPressed: () => widget.onOpen('E1-US2-UI10')),
+      const SizedBox(height: KhaanaSpace.s2),
+      _primary('Refresh earnings', _load),
     ]);
   }
 
@@ -535,6 +734,9 @@ class _ScreenPageState extends State<ScreenPage> {
   }
 
   Widget? _journey(Map<String, dynamic> data) {
+    if (widget.spec.role == 'rider' || widget.role == 'rider') {
+      return _riderJourney(data);
+    }
     switch (widget.spec.id) {
       case 'E3-US1-UI1':
         return CustomerHome(data: data, onOpen: widget.onOpen, onVendor: _session.selectVendor, onDevToggle: widget.onDevToggle, onOpenCatalog: widget.onOpenCatalog, devTools: widget.devTools);
@@ -560,6 +762,156 @@ class _ScreenPageState extends State<ScreenPage> {
         return _placed();
       case 'E17-US2-UI1':
         return _orderList(data);
+      default:
+        return null;
+    }
+  }
+
+  Map<String, dynamic>? _activeRiderOrder(Map<String, dynamic> data) {
+    final orders = ((data['orders'] as List?) ?? []).whereType<Map>().map(Map<String, dynamic>.from).toList();
+    final active = orders.where((order) {
+      final status = '${order['status']}';
+      return status == 'ready' || status == 'ready_for_pickup' || status == 'picked_up';
+    }).firstOrNull;
+    return active ?? orders.firstOrNull;
+  }
+
+  Widget? _riderJourney(Map<String, dynamic> data) {
+    final current = _activeRiderOrder(data);
+    final id = '${current?['id'] ?? ''}';
+    final status = '${current?['status'] ?? ''}';
+    final awaitingPickup = status == 'ready' || status == 'ready_for_pickup';
+    final outForDelivery = status == 'picked_up';
+    switch (widget.spec.id) {
+      case 'E13-US2-UI2':
+        return _riderHome(data);
+      case 'E13-US1-UI1': // Head to pickup
+      case 'E13-US4-UI1': // At the store
+      case 'E13-US1-UI3': // Pickup handover
+      case 'E13-US3-UI1': // Head to drop-off
+      case 'E13-US3-UI2': // Delivery code entry
+        if (current == null) {
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const KhaanaEmptyState(message: 'No active delivery assigned yet. Ready orders will appear here automatically.'),
+            const SizedBox(height: KhaanaSpace.s3),
+            _primary('Refresh deliveries', _load),
+          ]);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+            height: 132,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: KhaanaColors.cream, borderRadius: BorderRadius.circular(KhaanaRadius.card)),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.two_wheeler, color: KhaanaColors.brand, size: 32),
+                const SizedBox(height: KhaanaSpace.s1),
+                Text(awaitingPickup ? 'Pickup at ${current['vendorName'] ?? 'Kitchen'}' : 'Drop-off · F-11, Islamabad', style: KhaanaType.body.copyWith(fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+          const SizedBox(height: KhaanaSpace.s3),
+          KhaanaCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text(id, style: KhaanaType.heading)),
+                KhaanaStatusBadge(
+                  label: awaitingPickup ? 'Ready for pickup' : outForDelivery ? 'Out for delivery' : orderStage(status),
+                  tone: awaitingPickup ? 'available' : outForDelivery ? 'info' : 'limited',
+                ),
+              ]),
+              const SizedBox(height: KhaanaSpace.s2),
+              Text('Kitchen: ${current['vendorName'] ?? 'BakeCharm'} · Slot ${current['slotLabel'] ?? '—'}'),
+              if (current['customer'] != null) Text('Customer: ${current['customer']}'),
+              if (current['payment'] != null) Text('Payment: ${current['payment']} · Rs ${current['total'] ?? ''}'),
+            ]),
+          ),
+          const SizedBox(height: KhaanaSpace.s3),
+          if (outForDelivery) ...[
+            TextField(
+              controller: _deliveryCode,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: '6-digit delivery code'),
+              onSubmitted: (code) async {
+                await _advance(id, 'deliver', role: 'rider', code: code);
+                if (mounted && _notice == '$id is delivered.') widget.onOpen('E13-US3-UI4');
+              },
+            ),
+            const SizedBox(height: KhaanaSpace.s3),
+            _primary('Deliver', () async {
+              await _advance(id, 'deliver', role: 'rider', code: _deliveryCode.text);
+              if (mounted && _notice == '$id is delivered.') widget.onOpen('E13-US3-UI4');
+            }),
+          ] else if (awaitingPickup) ...[
+            if (widget.spec.id == 'E13-US1-UI1')
+              KhaanaButton(label: 'Arrived at store', variant: KhaanaButtonVariant.secondary, onPressed: () => widget.onOpen('E13-US4-UI1')),
+            if (widget.spec.id == 'E13-US4-UI1')
+              KhaanaButton(label: 'Go to handover', variant: KhaanaButtonVariant.secondary, onPressed: () => widget.onOpen('E13-US1-UI3')),
+            const SizedBox(height: KhaanaSpace.s2),
+            _primary('Pick up', () async {
+              await _advance(id, 'pickup', role: 'rider');
+              if (mounted && (_notice?.startsWith('Picked up') ?? false)) widget.onOpen('E13-US3-UI1');
+            }),
+          ] else
+            _primary('Back to rider home', () => widget.onOpen('E13-US2-UI2')),
+        ]);
+      case 'E13-US3-UI4': // Delivered
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          KhaanaCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const KhaanaStatusBadge(label: 'Delivered', tone: 'available'),
+              const SizedBox(height: KhaanaSpace.s2),
+              Text(current == null ? 'Delivery completed' : '$id delivered', style: KhaanaType.title),
+              const SizedBox(height: KhaanaSpace.s2),
+              const Text('Base fee: Rs 120'),
+              const Text('Distance fee: Rs 60'),
+              const Text('Waiting fee: Rs 0'),
+              const SizedBox(height: KhaanaSpace.s2),
+              const Text('Total earned: Rs 180', style: KhaanaType.heading),
+            ]),
+          ),
+          const SizedBox(height: KhaanaSpace.s3),
+          _primary('Back to rider home', () => widget.onOpen('E13-US2-UI2')),
+        ]);
+      case 'E1-US2-UI11': // Rider profile
+        final riders = ((data['riders'] as List?) ?? []).whereType<Map>().toList();
+        final rider = riders.isNotEmpty ? riders.first : const {'name': 'Hamza Ali', 'vehicle': 'Motorbike', 'approved': true};
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          KhaanaCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${rider['name'] ?? 'Hamza Ali'}', style: KhaanaType.title),
+              const SizedBox(height: KhaanaSpace.s1),
+              Text('Vehicle: ${rider['vehicle'] ?? 'Motorbike'}'),
+              const SizedBox(height: KhaanaSpace.s2),
+              KhaanaStatusBadge(label: rider['approved'] == false ? 'Pending review' : 'Approved rider', tone: rider['approved'] == false ? 'limited' : 'available'),
+            ]),
+          ),
+          const SizedBox(height: KhaanaSpace.s3),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Delivery history'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => widget.onOpen('E1-US2-UI10'),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('My ratings'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => widget.onOpen('E18-US2-UI1'),
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Settings'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => widget.onOpen('E1-US2-UI12'),
+          ),
+          const SizedBox(height: KhaanaSpace.s3),
+          _primary('Sign out', () {
+            _session.signOut();
+            widget.onOpen('E1-US2-UI2');
+          }),
+        ]);
       default:
         return null;
     }

@@ -159,7 +159,7 @@ export function ScreenApp({ role, homeId }: { role: 'vendor' | 'admin'; homeId: 
       <aside>
         <div className="brand">
           <Wordmark variant="on-dark" />
-          <img className="brand-mark" src="/brand/pin.svg" alt="" />
+          <img className="brand-mark" src="/brand/khaanago-mark-dark.png" alt="KhaanaGo" />
           <button className="icon-btn collapse-toggle" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} onClick={() => setCollapsed((value) => !value)}>{collapsed ? '>' : '<'}</button>
         </div>
         <p className="role">{session.name}</p>
@@ -175,19 +175,42 @@ export function ScreenApp({ role, homeId }: { role: 'vendor' | 'admin'; homeId: 
             return item ? [item] : []
           })
           if (items.length === 0) return null
+          const subItems = items.slice(1)
+          const hasSubtabs = subItems.length > 0
           const open = items.some((item) => item.id === spec.id)
+          const subActive = subItems.some((item) => item.id === spec.id)
           return (
-            <div key={group.label}>
-              <button className="nav" aria-current={items[0].id === spec.id ? 'page' : undefined} aria-expanded={items.length > 1 ? open : undefined} onClick={() => choose(items[0].id)}>
-                <NavIcon id="admin" />
+            <div key={group.label} className={['nav-section', hasSubtabs ? 'has-subtabs' : '', open && hasSubtabs ? 'open' : ''].filter(Boolean).join(' ')}>
+              <button
+                className={['nav', 'nav-parent', subActive ? 'sub-active' : ''].filter(Boolean).join(' ')}
+                title={group.label}
+                aria-current={items[0].id === spec.id ? 'page' : undefined}
+                aria-expanded={hasSubtabs ? open : undefined}
+                onClick={() => choose(items[0].id)}
+              >
+                <NavIcon id={group.label} />
                 <span className="nav-label">{group.label}</span>
+                {hasSubtabs && (
+                  <svg className="nav-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M6 4l4 4-4 4" />
+                  </svg>
+                )}
               </button>
-              {open && items.slice(1).map((item) => (
-                <button key={item.id} className="nav" aria-current={item.id === spec.id ? 'page' : undefined} onClick={() => choose(item.id)}>
-                  <NavIcon id="admin" />
-                  <span className="nav-label">{item.title}</span>
-                </button>
-              ))}
+              {open && hasSubtabs && (
+                <div className="nav-sublist" role="group" aria-label={`${group.label} sub-pages`}>
+                  {subItems.map((item) => (
+                    <button
+                      key={item.id}
+                      className="nav-sub"
+                      aria-current={item.id === spec.id ? 'page' : undefined}
+                      onClick={() => choose(item.id)}
+                    >
+                      <span className="nav-sub-dot" aria-hidden="true" />
+                      <span className="nav-label">{item.title}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )
         })}
@@ -199,6 +222,7 @@ export function ScreenApp({ role, homeId }: { role: 'vendor' | 'admin'; homeId: 
       <div className="workspace">
         <header className="topbar">
           <button className="icon-btn menu-btn" aria-expanded={drawerOpen} aria-label="Open navigation" onClick={() => setDrawerOpen(true)}>☰</button>
+          <span className="mobile-wordmark"><Wordmark variant="on-light" /></span>
           {!liveOrders && (
             <div className="titles">
               <p className="crumb">{role === 'vendor' ? 'Kitchen' : 'Administration'}</p>
@@ -233,11 +257,22 @@ function NavIcon({ id }: { id: string }) {
     'E12-US1-UI1': <><rect x="4" y="6" width="16" height="12" rx="2" /><path d="M4 10h16" /></>,
     'E1-US4-UI1': <><circle cx="9" cy="9" r="3" /><circle cx="16" cy="10" r="2" /><path d="M4 18c.6-2.4 2.6-3.5 5-3.5s4.4 1.1 5 3.5" /><path d="M14 14.6c1.4-.2 2.8.2 3.6 1.4" /></>,
     'E2-US1-UI1': <><circle cx="12" cy="12" r="3" /><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18" /></>,
+    'Overview': <><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" /></>,
+    'Vendors': <><path d="M4 10l1.5-5h13L20 10" /><path d="M4 10a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0" /><path d="M6 12v8h12v-8" /><path d="M10 20v-5h4v5" /></>,
+    'Riders and fleets': <><circle cx="7" cy="17" r="2.5" /><circle cx="17" cy="17" r="2.5" /><path d="M9.5 17h5M5 17H4v-3l3-3h4l2 3h4l2 3h-1.5" /><path d="M11 11l1.5-3H15" /></>,
+    'Orders': <><path d="M6 4h12v16l-2.5-1.5L13 20l-2-1.5L9 20l-3-1.5V4Z" /><path d="M9 9h6M9 13h4" /></>,
+    'Finance': <><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" /><path d="M4 10h16" /></>,
+    'Operations': <><path d="M4 7h6M14 7h6M4 12h10M18 12h2M4 17h4M12 17h8" /><circle cx="12" cy="7" r="2" /><circle cx="16" cy="12" r="2" /><circle cx="10" cy="17" r="2" /></>,
+    'Complaints and ratings': <><path d="M5 6h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H10l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" /><path d="M12 9v3" /><circle cx="12" cy="14.5" r="0.6" fill="currentColor" stroke="none" /></>,
+    'Audit log': <><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3Z" /><path d="M9 12l2 2 4-4" /></>,
+    'Users': <><circle cx="9" cy="9" r="3" /><circle cx="16" cy="10" r="2" /><path d="M4 18c.6-2.4 2.6-3.5 5-3.5s4.4 1.1 5 3.5" /><path d="M14 14.6c1.4-.2 2.8.2 3.6 1.4" /></>,
     'sign-out': <><path d="M10 5H6v14h4" /><path d="M10 12h8M15 8l4 4-4 4" /></>,
   }
+  const icon = paths[id]
+  if (!icon) return null
   return (
     <svg className="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-      {paths[id] ?? <rect x="5" y="5" width="14" height="14" rx="2" />}
+      {icon}
     </svg>
   )
 }
@@ -279,11 +314,11 @@ function SignIn({ appRole, onSuccess }: { appRole: 'vendor' | 'admin'; onSuccess
 }
 
 function Wordmark({ variant }: { variant: 'on-dark' | 'on-light' }) {
-  const [failed, setFailed] = useState(false)
-  if (failed) return <strong className={variant}>Khaana<em>Go</em></strong>
+  const mark = variant === 'on-dark' ? '/brand/khaanago-mark-dark.png' : '/brand/khaanago-mark-light.png'
   return (
-    <strong className={variant}>
-      <img src="/brand/khaanago-wordmark.png" alt="KhaanaGo" onError={() => setFailed(true)} />
+    <strong className={`wordmark ${variant}`} aria-label="KhaanaGo">
+      <img className="wordmark-mark" src={mark} alt="" />
+      <span>khaana<em>Go</em></span>
     </strong>
   )
 }

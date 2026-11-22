@@ -125,4 +125,22 @@ void main() {
     expect(find.text('Hamza Ali'), findsOneWidget);
     expect(find.text('Motorbike'), findsOneWidget);
   });
+
+  testWidgets('brand logo is visible across customer and rider screens', (tester) async {
+    final checks = [
+      ('customer', 'E1-US1-UI3'),
+      ('customer', 'E3-US1-UI1'),
+      ('customer', 'E17-US1-UI1'),
+      ('customer', 'E3-US1-UI2'),
+      ('rider', 'E1-US2-UI2'),
+      ('rider', 'E13-US2-UI2'),
+    ];
+    for (final (role, screenId) in checks) {
+      await tester.pumpWidget(KhaanaApp(key: ValueKey('$role-$screenId'), role: role, api: MemoryKhaanaApi(), homeId: screenId));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(BrandLogo), findsAtLeastNWidgets(1), reason: '$role $screenId');
+      expect(find.descendant(of: find.byType(BrandLogo), matching: find.byType(Image)), findsAtLeastNWidgets(1), reason: '$role $screenId image');
+    }
+  });
 }

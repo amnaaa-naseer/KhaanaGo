@@ -35,7 +35,10 @@ class _KhaanaAppState extends State<KhaanaApp> {
   late bool _devTools = Uri.base.queryParameters['dev'] == '1';
 
   static const _customerTabs = ['E3-US1-UI1', 'E17-US2-UI1', 'E19-US1-UI1', 'E1-US5-UI1'];
+  static const _riderTabs = ['E13-US2-UI2', 'E13-US1-UI1', 'E13-US2-UI6', 'E1-US2-UI11'];
   static const _checkoutIds = {'E3-US1-UI3', 'E4-US1-UI1', 'E3-US2-UI1', 'E14-US2-UI1', 'E5-US3-UI1', 'E3-US3-UI1', 'E3-US2-UI2', 'E3-US4-UI2'};
+
+  List<String> get _roleTabs => widget.role == 'rider' ? _riderTabs : _customerTabs;
 
   @override
   void initState() {
@@ -77,14 +80,18 @@ class _KhaanaAppState extends State<KhaanaApp> {
   }
 
   void _open(String id) {
+    final target = kScreenCatalog.where((item) => item.id == id).firstOrNull;
+    if (target != null && target.role != 'shared' && target.role != widget.role) {
+      return;
+    }
     setState(() {
-      final tab = _customerTabs.indexOf(id);
+      final tab = _roleTabs.indexOf(id);
       if (tab >= 0) {
         _lastTab = tab;
         _stack
           ..clear()
           ..add(id);
-      } else if (id == 'E17-US1-UI1' && _stack.any(_checkoutIds.contains)) {
+      } else if (widget.role == 'customer' && id == 'E17-US1-UI1' && _stack.any(_checkoutIds.contains)) {
         _stack
           ..clear()
           ..add('E3-US1-UI1')
@@ -109,7 +116,7 @@ class _KhaanaAppState extends State<KhaanaApp> {
       _lastTab = index;
       _stack
         ..clear()
-        ..add(_customerTabs[index]);
+        ..add(_roleTabs[index]);
       _id = _stack.last;
     });
   }
@@ -127,13 +134,20 @@ class _KhaanaAppState extends State<KhaanaApp> {
     }
     final theme = khaanaTheme();
     final customer = widget.role == 'customer';
+    final rider = widget.role == 'rider';
     final checkout = customer && _checkoutIds.contains(_id);
     final splash = kBrandSplashIds.contains(_id);
     final bare = customer && (_id == 'E3-US1-UI1' || _id == 'E17-US1-UI1');
     final showBack = _stack.length > 1;
-    final tabIndex = _customerTabs.indexOf(_id);
+    final tabIndex = _roleTabs.indexOf(_id);
+    final orderProgress = customer && !splash ? orderProgressFor(_id, hasOrder: _session.orderId != null) : null;
+    final appTitle = switch (widget.role) {
+      'rider' => 'KhaanaGo Rider',
+      'customer' => 'KhaanaGo Customer',
+      _ => 'KhaanaGo',
+    };
     return MaterialApp(
-      title: 'KhaanaGo',
+      title: appTitle,
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.light,
       theme: theme,
@@ -145,11 +159,14 @@ class _KhaanaAppState extends State<KhaanaApp> {
             if (!didPop) _back();
           },
           child: Scaffold(
-            backgroundColor: splash ? KhaanaColors.brand : KhaanaColors.background,
+            backgroundColor: splash ? KhaanaColors.charcoal : KhaanaColors.background,
             appBar: bare || splash ? null : AppBar(
               automaticallyImplyLeading: _showCatalog && !showBack,
               leading: showBack ? IconButton(tooltip: 'Back', onPressed: _back, icon: const Icon(Icons.arrow_back)) : null,
-              title: BrandAppBarTitle(title: spec.title, onLongPress: () => setState(() => _devTools = !_devTools)),
+              title: BrandAppBarTitle(
+                title: spec.id == 'E13-US2-UI2' ? 'Home' : spec.title,
+                onLongPress: () => setState(() => _devTools = !_devTools),
+              ),
               actions: [
                 if (_devTools)
                   IconButton(
@@ -159,27 +176,40 @@ class _KhaanaAppState extends State<KhaanaApp> {
                   ),
               ],
             ),
-            bottomNavigationBar: customer && !checkout ? Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (_trackBanner() case final banner?) banner,
-                NavigationBar(
-                  selectedIndex: tabIndex >= 0 ? tabIndex : _lastTab,
-                  onDestinationSelected: _goTab,
-                  destinations: const [
-                    NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-                    NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Orders'),
-                    NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Assistant'),
-                    NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
-                  ],
-                ),
-              ],
-            ) : null,
+            bottomNavigationBar: customer && !checkout && !splash
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_trackBanner() case final banner?) banner,
+                      NavigationBar(
+                        selectedIndex: tabIndex >= 0 ? tabIndex : _lastTab,
+                        onDestinationSelected: _goTab,
+                        destinations: const [
+                          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+                          NavigationDestination(icon: Icon(Icons.receipt_long_outlined), label: 'Orders'),
+                          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Assistant'),
+                          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
+                        ],
+                      ),
+                    ],
+                  )
+                : rider && !splash
+                    ? NavigationBar(
+                        selectedIndex: tabIndex >= 0 ? tabIndex : _lastTab,
+                        onDestinationSelected: _goTab,
+                        destinations: const [
+                          NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+                          NavigationDestination(icon: Icon(Icons.two_wheeler_outlined), label: 'Deliveries'),
+                          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), label: 'Earnings'),
+                          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profile'),
+                        ],
+                      )
+                    : null,
             drawer: _showCatalog ? Drawer(
               child: SafeArea(
                 child: Column(
                   children: [
-                    const ListTile(title: Text('KhaanaGo', style: KhaanaType.display)),
+                    const ListTile(title: BrandLogo(variant: BrandLogoVariant.onLight)),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: KhaanaSpace.s4),
                       child: TextField(
@@ -213,18 +243,26 @@ class _KhaanaAppState extends State<KhaanaApp> {
             body: SafeArea(
               top: bare,
               bottom: false,
-              child: ScreenPage(
-                key: ValueKey(spec.id),
-                spec: spec,
-                api: widget.api,
-                role: widget.role,
-                embedded: true,
-                session: _session,
-                devTools: _devTools,
-                onBack: customer && _id == 'E17-US1-UI1' && showBack ? _back : null,
-                onDevToggle: () => setState(() => _devTools = !_devTools),
-                onOpenCatalog: () => setState(() => _showCatalog = !_showCatalog),
-                onOpen: _open,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (orderProgress != null) OrderProgressBar(progress: orderProgress),
+                  Expanded(
+                    child: ScreenPage(
+                      key: ValueKey(spec.id),
+                      spec: spec,
+                      api: widget.api,
+                      role: widget.role,
+                      embedded: true,
+                      session: _session,
+                      devTools: _devTools,
+                      onBack: customer && _id == 'E17-US1-UI1' && showBack ? _back : null,
+                      onDevToggle: () => setState(() => _devTools = !_devTools),
+                      onOpenCatalog: () => setState(() => _showCatalog = !_showCatalog),
+                      onOpen: _open,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

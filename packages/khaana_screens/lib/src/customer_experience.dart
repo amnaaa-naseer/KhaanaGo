@@ -117,10 +117,20 @@ class _CustomerHomeState extends State<CustomerHome> {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
+        GestureDetector(
+          onLongPress: widget.onDevToggle,
+          child: const BrandLogo(variant: BrandLogoVariant.onLight),
+        ),
+        const SizedBox(width: KhaanaSpace.s3),
         Expanded(
           child: GestureDetector(
             onLongPress: widget.onDevToggle,
-            child: const Text('F-11, Islamabad', style: KhaanaType.body),
+            child: Text(
+              'F-11, Islamabad',
+              textAlign: TextAlign.right,
+              overflow: TextOverflow.ellipsis,
+              style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.muted, fontWeight: FontWeight.w600),
+            ),
           ),
         ),
         if (widget.devTools)
@@ -274,29 +284,43 @@ class CustomerTracking extends StatelessWidget {
     final current = order;
     if (current == null) {
       return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          if (onBack != null)
+            IconButton(tooltip: 'Back', onPressed: onBack, icon: const Icon(Icons.arrow_back), padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 40, minHeight: 40)),
+          GestureDetector(
+            onLongPress: onDevToggle,
+            child: const BrandLogo(variant: BrandLogoVariant.onLight),
+          ),
+          const Spacer(),
+          TextButton(onPressed: () => _help(context), child: const Text('Help')),
+          if (devTools) IconButton(tooltip: 'Screen list', onPressed: onOpenCatalog, icon: const Icon(Icons.menu)),
+        ]),
+        const SizedBox(height: KhaanaSpace.s4),
         const Text('No active order', style: KhaanaType.display),
         const SizedBox(height: KhaanaSpace.s2),
         Text('When you place an order, progress shows up here.', style: KhaanaType.body.copyWith(color: KhaanaColors.muted)),
-        const SizedBox(height: KhaanaSpace.s4),
-        Align(alignment: Alignment.centerLeft, child: TextButton(onPressed: () => _help(context), child: const Text('Help'))),
       ]);
     }
     final rider = current['rider'] is Map ? Map<String, dynamic>.from(current['rider'] as Map) : null;
     final lines = ((current['lines'] as List?) ?? []).whereType<Map>().toList();
     final kitchen = '${current['vendorName'] ?? vendorName}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
         if (onBack != null)
           IconButton(tooltip: 'Back', onPressed: onBack, icon: const Icon(Icons.arrow_back), padding: EdgeInsets.zero, constraints: const BoxConstraints(minWidth: 40, minHeight: 40)),
-        Expanded(
-          child: GestureDetector(
-            onLongPress: onDevToggle,
-            child: Text(trackingHeadline(current), key: const Key('track-eta'), style: KhaanaType.display),
-          ),
+        GestureDetector(
+          onLongPress: onDevToggle,
+          child: const BrandLogo(variant: BrandLogoVariant.onLight),
         ),
+        const Spacer(),
         TextButton(onPressed: () => _help(context), child: const Text('Help')),
         if (devTools) IconButton(tooltip: 'Screen list', onPressed: onOpenCatalog, icon: const Icon(Icons.menu)),
       ]),
+      const SizedBox(height: KhaanaSpace.s3),
+      GestureDetector(
+        onLongPress: onDevToggle,
+        child: Text(trackingHeadline(current), key: const Key('track-eta'), style: KhaanaType.display),
+      ),
       if (kitchen.isNotEmpty) ...[
         const SizedBox(height: KhaanaSpace.s2),
         Text(kitchen, style: KhaanaType.body.copyWith(color: KhaanaColors.muted)),

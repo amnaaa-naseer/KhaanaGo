@@ -37,6 +37,12 @@ class CheckoutSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  void signOut() {
+    token = null;
+    userName = null;
+    notifyListeners();
+  }
+
   void selectVendor(Map vendor) {
     vendorId = '${vendor['id']}';
     vendorName = '${vendor['name']}';

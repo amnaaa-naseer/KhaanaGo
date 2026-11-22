@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import catalog from '../../../packages/screen-catalog/screens.json'
-import { adminNav, ScreenBody, type ScreenSpec } from '../../../packages/khaana-web/src/ScreenApp'
+import { adminNav, ScreenApp, ScreenBody, type ScreenSpec } from '../../../packages/khaana-web/src/ScreenApp'
 
 const admin = (catalog as ScreenSpec[]).filter((item) => item.role === 'admin' || item.role === 'shared')
 
@@ -38,5 +38,36 @@ describe('admin inventory', () => {
       expect(screen.getByRole('button', { name: `Save ${spec.title}` })).toBeTruthy()
       view.unmount()
     }
+  })
+
+  it('renders admin sidebar with distinct icons, no empty square icons, and nested subtabs', () => {
+    sessionStorage.setItem('khaanago:admin:session', JSON.stringify({
+      token: 'demo-admin',
+      role: 'admin',
+      name: 'Platform admin',
+      identifier: 'admin@khaanago.test',
+    }))
+    sessionStorage.setItem('khaanago:admin:screen', 'E20-US4-UI1')
+
+    const { container, unmount } = render(<ScreenApp role="admin" homeId="E20-US4-UI1" />)
+    const aside = container.querySelector('aside')!
+    expect(aside.querySelectorAll('svg rect')).toHaveLength(0)
+    expect(aside.querySelectorAll('button.nav-parent svg.nav-icon')).toHaveLength(adminNav.length)
+
+    const ridersBtn = within(aside).getByRole('button', { name: 'Riders and fleets' })
+    expect(ridersBtn.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(ridersBtn)
+
+    expect(ridersBtn.getAttribute('aria-expanded')).toBe('true')
+    const subGroup = within(aside).getByRole('group', { name: 'Riders and fleets sub-pages' })
+    const partnerFleets = within(subGroup).getByRole('button', { name: 'Partner fleets' })
+    expect(partnerFleets.classList.contains('nav-sub')).toBe(true)
+
+    fireEvent.click(partnerFleets)
+    expect(partnerFleets.getAttribute('aria-current')).toBe('page')
+    expect(ridersBtn.classList.contains('sub-active')).toBe(true)
+
+    unmount()
+    sessionStorage.clear()
   })
 })

@@ -30,6 +30,7 @@ function staffDenied(spec: ScreenSpec) {
 }
 
 export const vendorModules = [
+  { id: 'E1-US3-UI5', label: 'Dashboard', staff: false },
   { id: 'E7-US3-UI1', label: 'Live Orders', staff: true },
   { id: 'E2-US2-UI1', label: 'Menu', staff: false },
   { id: 'E9-US4-UI1', label: 'Inventory (BOM/MRP)', staff: false },
@@ -249,6 +250,7 @@ function holdDev(toggle: () => void) {
 
 function NavIcon({ id }: { id: string }) {
   const paths: Record<string, ReactNode> = {
+    'E1-US3-UI5': <><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z" /></>,
     'E7-US3-UI1': <><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="10" rx="1" /><rect x="17" y="4" width="5" height="13" rx="1" /></>,
     'E2-US2-UI1': <><path d="M5 7h14M5 12h14M5 17h10" /></>,
     'E9-US4-UI1': <><path d="M4 8l8-4 8 4-8 4-8-4Z" /><path d="M4 8v8l8 4 8-4V8" /><path d="M12 12v8" /></>,

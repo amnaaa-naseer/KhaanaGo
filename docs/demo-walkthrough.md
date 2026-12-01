@@ -71,7 +71,7 @@ Expected: the review reads **1 × Chocolate fudge cake · BakeCharm**, the slot 
 2. Sign in as `owner@bakecharm.test` / `password12`.
 3. Stay on **Live Orders**.
 
-Expected: within about 3 seconds a card appears in **New** with an orange highlight that fades. The card shows the order number, **Just now**, a **Ref** thumbnail, **1 × Chocolate fudge cake**, **No nuts**, the slot, a **COD** badge, and **Accept**. The sidebar is Live Orders, Menu, Inventory (BOM/MRP), Capacity, Offers, Finance, Staff, and Settings.
+Expected: within about 3 seconds a card appears in **New** with an orange highlight that fades. The card shows the order number, **Just now**, a **Ref** thumbnail, **1 × Chocolate fudge cake**, **No nuts**, the slot, a **COD** badge, and **Accept**. The sidebar is Dashboard, Live Orders, Menu, Inventory (BOM/MRP), Capacity, Offers, Finance, Staff, and Settings. Dashboard opens the owner dashboard. Kitchen staff do not see it.
 
 ## 7. Move it to Preparing
 

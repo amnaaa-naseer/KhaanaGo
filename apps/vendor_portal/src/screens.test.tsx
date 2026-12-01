@@ -31,7 +31,7 @@ describe('vendor inventory', () => {
 
   it('shows the owner every vendor module and kitchen staff only live orders', () => {
     expect(modulesFor('vendor_owner').map((item) => item.label)).toEqual([
-      'Live Orders', 'Menu', 'Inventory (BOM/MRP)', 'Capacity', 'Offers', 'Finance', 'Staff', 'Settings',
+      'Dashboard', 'Live Orders', 'Menu', 'Inventory (BOM/MRP)', 'Capacity', 'Offers', 'Finance', 'Staff', 'Settings',
     ])
     expect(modulesFor('vendor_staff').map((item) => item.label)).toEqual(['Live Orders'])
   })

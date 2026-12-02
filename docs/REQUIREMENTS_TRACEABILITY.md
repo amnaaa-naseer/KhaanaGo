@@ -1,8 +1,10 @@
 # Requirements traceability
 
-Chapter 2, read from `docs/planning/KhaanaGo_Chapter2_Requirements.md`: 22 epics, 82 stories, 256 acceptance criteria, 393 tests.
+Chapter 2, read from `docs/KhaanaGo_Chapter2.docx` and `docs/planning/KhaanaGo_Chapter2_Requirements.md`: 22 epics, 82 stories, 256 acceptance criteria, 393 tests, 189 interfaces.
 
-Every inventory design is in `docs/SCREEN_REGISTRY.csv` with its story IDs and the story-level candidate tests copied from the workbook. Those candidate links are not a reviewed one-test-to-one-screen map.
+Section 2.4 describes every interface. Section 2.5, Table 2-395, lists the interface IDs for each test case. A row lists every interface whose screen-register story includes that test’s user story, so a customer screen that also shows a vendor rule appears on both stories. That is story-level coverage. It is not a claim that a single screen alone passes the test, and it is not a test result.
+
+Every inventory design is in `docs/SCREEN_REGISTRY.csv`.
 
 `docs/implementation/REQUIREMENTS_COVERAGE.md` lists every test. None is marked passed. A row that says a screen can show the outcome still needs a person to exercise it. A row that says a screen cannot prove the test stays a backend or integration test.
 

@@ -143,4 +143,83 @@ void main() {
       expect(find.descendant(of: find.byType(BrandLogo), matching: find.byType(Image)), findsAtLeastNWidgets(1), reason: '$role $screenId image');
     }
   });
+
+  testWidgets('customer can rate and review rider from a delivered order and rider ratings screen updates', (tester) async {
+    final api = MemoryKhaanaApi();
+    final deliveredAt = DateTime.utc(2026, 12, 3, 18).toIso8601String();
+    api.orders.add({
+      'id': 'KG-1099',
+      'status': 'delivered',
+      'slotLabel': '7:00 PM',
+      'total': 2030,
+      'payment': 'Cash on delivery',
+      'vendorName': 'BakeCharm',
+      'customer': 'Ayesha Khan',
+      'code': '482100',
+      'riderId': 'rider',
+      'rider': {'id': 'rider', 'name': 'Hamza Ali', 'vehicle': 'Motorbike'},
+      'lines': [
+        {'name': 'Chocolate fudge cake', 'qty': 1},
+      ],
+      'events': {'placed': deliveredAt, 'accepted': deliveredAt, 'preparing': deliveredAt, 'ready': deliveredAt, 'onTheWay': deliveredAt, 'delivered': deliveredAt},
+      'createdAt': deliveredAt,
+    });
+
+    await tester.pumpWidget(KhaanaApp(role: 'customer', api: api, homeId: 'E3-US1-UI1'));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('Orders'));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('KG-1099'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Hamza Ali'), findsOneWidget);
+    expect(find.text('Motorbike'), findsOneWidget);
+    expect(find.text('Code 482100'), findsOneWidget);
+    expect(find.text('Leave a review'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('submit-rider-rating')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('submit-rider-rating')));
+    await tester.pump();
+    expect(find.text('Please select a star rating.'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('rider-rating-star-5')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('rider-rating-star-5')));
+    await tester.pump();
+
+    await tester.enterText(find.byKey(const Key('rider-review-input')), 'Super polite and right on time');
+    await tester.pump();
+
+    await tester.ensureVisible(find.byKey(const Key('submit-rider-rating')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('submit-rider-rating')));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.textContaining('Thanks! Saved 5 ★ review for Hamza Ali.'), findsOneWidget);
+    expect(api.riderRatings.first['orderId'], 'KG-1099');
+    expect(api.riderRatings.first['rating'], 5);
+    expect(api.riderRatings.first['comment'], 'Super polite and right on time');
+
+    await tester.pumpWidget(KhaanaApp(key: const ValueKey('rider-verify'), role: 'rider', api: api, homeId: 'E13-US2-UI2'));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('Profile'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('My ratings'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Based on 4 customer ratings'), findsOneWidget);
+    expect(find.text('Ayesha Khan · KG-1099'), findsOneWidget);
+    expect(find.text('Super polite and right on time'), findsOneWidget);
+  });
 }

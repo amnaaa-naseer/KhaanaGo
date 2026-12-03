@@ -108,4 +108,65 @@ void main() {
     expect(find.text('Navigation preference'), findsOneWidget);
     expect(find.text('Chocolate fudge cake'), findsNothing);
   });
+
+  testWidgets('rider profile opens My ratings and displays rider average and reviews', (tester) async {
+    final api = MemoryKhaanaApi();
+    await tester.pumpWidget(KhaanaApp(role: 'rider', api: api, homeId: 'E13-US2-UI2'));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('Profile'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Hamza Ali'), findsOneWidget);
+    await tester.tap(find.text('My ratings'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Rider rating overview'), findsOneWidget);
+    expect(find.text('4.7'), findsOneWidget);
+    expect(find.text('Based on 3 customer ratings'), findsOneWidget);
+    expect(find.text('Ayesha Khan · KG-1039'), findsOneWidget);
+    expect(find.text('Arrived right on time and handled the cake carefully.'), findsOneWidget);
+    expect(find.text('Shift earnings'), findsNothing);
+  });
+
+  testWidgets('rider Ratings tab opens ratings screen and updates automatically when customer adds a review', (tester) async {
+    final api = MemoryKhaanaApi();
+    final deliveredAt = DateTime.utc(2026, 12, 3, 18).toIso8601String();
+    api.orders.add({
+      'id': 'KG-1105',
+      'status': 'delivered',
+      'slotLabel': '7:00 PM',
+      'total': 2030,
+      'payment': 'Cash on delivery',
+      'vendorName': 'BakeCharm',
+      'customer': 'Ayesha Khan',
+      'code': '482100',
+      'riderId': 'rider',
+      'rider': {'id': 'rider', 'name': 'Hamza Ali', 'vehicle': 'Motorbike'},
+      'events': {'placed': deliveredAt, 'delivered': deliveredAt},
+      'createdAt': deliveredAt,
+    });
+
+    await tester.pumpWidget(KhaanaApp(role: 'rider', api: api, homeId: 'E13-US2-UI2'));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.text('Ratings'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Rider rating overview'), findsOneWidget);
+    expect(find.text('Based on 3 customer ratings'), findsOneWidget);
+
+    await api.rateRider('KG-1105', rating: 5, comment: 'Very fast delivery and polite!');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
+
+    expect(find.text('Based on 4 customer ratings'), findsOneWidget);
+    expect(find.text('Ayesha Khan · KG-1105'), findsOneWidget);
+    expect(find.text('Very fast delivery and polite!'), findsOneWidget);
+  });
 }

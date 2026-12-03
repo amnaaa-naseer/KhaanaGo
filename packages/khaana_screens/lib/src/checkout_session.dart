@@ -122,7 +122,7 @@ class CheckoutSession extends ChangeNotifier {
 
   void rememberOrder(Map order) {
     final next = Map<String, dynamic>.from(order);
-    final signature = '${next['id']}|${next['status']}|${next['events']}|${next['rider']}';
+    final signature = '${next['id']}|${next['status']}|${next['events']}|${next['rider']}|${next['riderRating']}';
     activeOrder = next;
     orderId = '${next['id']}';
     orderCode = next['code']?.toString();

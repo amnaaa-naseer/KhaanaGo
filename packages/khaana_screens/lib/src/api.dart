@@ -11,6 +11,7 @@ abstract class KhaanaApi {
   Future<Map<String, dynamic>> holdSlot(String slotId, {String role = 'customer'});
   Future<Map<String, dynamic>> placeOrder(Map<String, dynamic> body);
   Future<Map<String, dynamic>> advance(String orderId, String action, {String role = 'vendor_staff', String? code});
+  Future<Map<String, dynamic>> rateRider(String orderId, {required int rating, required String comment});
   Future<Map<String, dynamic>> submit(String screenId, Map<String, String> fields, {String role = 'customer'});
 }
 
@@ -64,6 +65,11 @@ class HttpKhaanaApi implements KhaanaApi {
   }
 
   @override
+  Future<Map<String, dynamic>> rateRider(String orderId, {required int rating, required String comment}) {
+    return _send('POST', '/v1/orders/$orderId/rate', body: {'rating': rating, 'comment': comment});
+  }
+
+  @override
   Future<Map<String, dynamic>> submit(String screenId, Map<String, String> fields, {String role = 'customer'}) {
     return _send('POST', '/v1/screens/$screenId/submit', body: {'fields': fields}, role: role);
   }
@@ -94,6 +100,11 @@ class MemoryKhaanaApi implements KhaanaApi {
   List<Map<String, dynamic>> slots = [];
   List<Map<String, dynamic>> orders = [];
   List<Map<String, dynamic>> alerts = [];
+  List<Map<String, dynamic>> riderRatings = [
+    {'id': 'RAT-1', 'riderId': 'rider', 'orderId': 'KG-1039', 'customer': 'Ayesha Khan', 'rating': 5, 'comment': 'Arrived right on time and handled the cake carefully.', 'date': '2026-12-01'},
+    {'id': 'RAT-2', 'riderId': 'rider', 'orderId': 'KG-1035', 'customer': 'Bilal Ahmed', 'rating': 5, 'comment': 'Polite rider and clear delivery updates.', 'date': '2026-11-30'},
+    {'id': 'RAT-3', 'riderId': 'rider', 'orderId': 'KG-1031', 'customer': 'Sana Tariq', 'rating': 4, 'comment': 'Quick pickup from BakeCharm, smooth handover.', 'date': '2026-11-29'},
+  ];
   final Map<String, DateTime> holds = {};
   Map<String, dynamic> submissions = {};
   Map<String, dynamic> finance = {'revenue': 0, 'commission': 0, 'expenses': 1200};
@@ -115,6 +126,7 @@ class MemoryKhaanaApi implements KhaanaApi {
           {'name': 'Rain', 'percent': 15, 'area': 'Islamabad'},
         ],
         'submissions': submissions,
+        'riderRatings': riderRatings,
         'alerts': alerts.where((alert) => alert['status'] == 'open').toList(),
         'demo': true,
       };
@@ -224,6 +236,32 @@ class MemoryKhaanaApi implements KhaanaApi {
     order['status'] = next[action] ?? order['status'];
     if (action == 'deliver') finance['revenue'] = (finance['revenue'] as int) + 1850;
     return order;
+  }
+
+  @override
+  Future<Map<String, dynamic>> rateRider(String orderId, {required int rating, required String comment}) async {
+    final order = orders.firstWhere((o) => o['id'] == orderId, orElse: () => throw ApiException('Order not found.'));
+    if (order['status'] != 'delivered') throw ApiException('You can rate the rider once the order is delivered.');
+    if (rating < 1 || rating > 5) throw ApiException('Select a 1 to 5 star rating.');
+    final text = comment.trim().isEmpty ? 'No written comment.' : comment.trim();
+    final now = DateTime.now().toUtc().toIso8601String();
+    final entry = <String, dynamic>{
+      'id': 'RAT-$orderId',
+      'riderId': order['riderId'] ?? 'rider',
+      'orderId': orderId,
+      'customer': order['customer'] ?? 'Ayesha Khan',
+      'rating': rating,
+      'comment': text,
+      'date': now.substring(0, 10),
+    };
+    final index = riderRatings.indexWhere((item) => item['orderId'] == orderId);
+    if (index >= 0) {
+      riderRatings[index] = entry;
+    } else {
+      riderRatings = [entry, ...riderRatings];
+    }
+    order['riderRating'] = {'rating': rating, 'comment': text, 'ratedAt': now};
+    return {'order': order, 'riderRating': entry, 'riderRatings': riderRatings};
   }
 
   @override

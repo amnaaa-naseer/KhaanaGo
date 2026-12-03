@@ -64,8 +64,8 @@ class _ScreenPageState extends State<ScreenPage> {
       _fields[clause] = TextEditingController();
     }
     _load();
-    if (widget.role == 'rider' && const {'E13-US2-UI2', 'E13-US1-UI1', 'E13-US4-UI1', 'E13-US1-UI3', 'E13-US3-UI1', 'E13-US3-UI2'}.contains(widget.spec.id)) {
-      _riderPoll = Timer.periodic(const Duration(seconds: 3), (_) => _refreshQuietly());
+    if (widget.role == 'rider' && const {'E13-US2-UI2', 'E13-US1-UI1', 'E13-US4-UI1', 'E13-US1-UI3', 'E13-US3-UI1', 'E13-US3-UI2', 'E18-US2-UI1'}.contains(widget.spec.id)) {
+      _riderPoll = Timer.periodic(const Duration(seconds: 2), (_) => _refreshQuietly());
     }
   }
 
@@ -760,7 +760,22 @@ class _ScreenPageState extends State<ScreenPage> {
       case 'E3-US1-UI1':
         return CustomerHome(data: data, onOpen: widget.onOpen, onVendor: _session.selectVendor, onDevToggle: widget.onDevToggle, onOpenCatalog: widget.onOpenCatalog, devTools: widget.devTools);
       case 'E17-US1-UI1':
-        return CustomerTracking(order: _trackedOrder(data), vendorName: _session.vendorName, onOpen: widget.onOpen, onBack: widget.onBack, onDevToggle: widget.onDevToggle, onOpenCatalog: widget.onOpenCatalog, devTools: widget.devTools);
+        return CustomerTracking(
+          order: _trackedOrder(data),
+          vendorName: _session.vendorName,
+          onOpen: widget.onOpen,
+          onBack: widget.onBack,
+          onDevToggle: widget.onDevToggle,
+          onOpenCatalog: widget.onOpenCatalog,
+          devTools: widget.devTools,
+          onRateRider: (orderId, rating, comment) async {
+            final result = await widget.api.rateRider(orderId, rating: rating, comment: comment);
+            if (result['order'] is Map) {
+              _session.rememberOrder(result['order'] as Map);
+            }
+            await _load();
+          },
+        );
       case 'E3-US1-UI2':
         return _menuList(data);
       case 'E3-US1-UI3':
@@ -935,9 +950,90 @@ class _ScreenPageState extends State<ScreenPage> {
             widget.onOpen('E1-US2-UI2');
           }),
         ]);
+      case 'E18-US2-UI1': // My ratings
+        return _riderRatings(data);
       default:
         return null;
     }
+  }
+
+  Widget _riderRatings(Map<String, dynamic> data) {
+    final raw = data['riderRatings'];
+    final ratings = raw is List
+        ? raw.whereType<Map>().map(Map<String, dynamic>.from).toList()
+        : <Map<String, dynamic>>[
+            {'id': 'RAT-1', 'orderId': 'KG-1039', 'customer': 'Ayesha Khan', 'rating': 5, 'comment': 'Arrived right on time and handled the cake carefully.', 'date': '2026-12-01'},
+            {'id': 'RAT-2', 'orderId': 'KG-1035', 'customer': 'Bilal Ahmed', 'rating': 5, 'comment': 'Polite rider and clear delivery updates.', 'date': '2026-11-30'},
+            {'id': 'RAT-3', 'orderId': 'KG-1031', 'customer': 'Sana Tariq', 'rating': 4, 'comment': 'Quick pickup from BakeCharm, smooth handover.', 'date': '2026-11-29'},
+          ];
+    final count = ratings.length;
+    final totalScore = ratings.fold<double>(0, (sum, item) => sum + ((item['rating'] as num?)?.toDouble() ?? 5.0));
+    final average = count == 0 ? 0.0 : totalScore / count;
+    final fiveStars = ratings.where((item) => ((item['rating'] as num?)?.toInt() ?? 0) >= 5).length;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      KhaanaCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Rider rating overview', style: KhaanaType.eyebrow),
+          const SizedBox(height: KhaanaSpace.s2),
+          Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Text(count == 0 ? '—' : average.toStringAsFixed(1), style: KhaanaType.display),
+            const SizedBox(width: KhaanaSpace.s2),
+            Row(children: [
+              for (var i = 1; i <= 5; i++)
+                Icon(
+                  i <= average.round() ? Icons.star : Icons.star_border,
+                  color: KhaanaColors.brand,
+                  size: 22,
+                ),
+            ]),
+          ]),
+          const SizedBox(height: KhaanaSpace.s1),
+          Text(
+            count == 0 ? 'No customer ratings yet.' : 'Based on $count customer ratings',
+            style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.muted),
+          ),
+          const SizedBox(height: KhaanaSpace.s3),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            _stat('Average', count == 0 ? '—' : '${average.toStringAsFixed(1)} / 5'),
+            _stat('Total ratings', '$count'),
+            _stat('5-star trips', '$fiveStars'),
+          ]),
+        ]),
+      ),
+      const SizedBox(height: KhaanaSpace.s4),
+      Text('Recent comments', style: KhaanaType.heading),
+      const SizedBox(height: KhaanaSpace.s2),
+      if (ratings.isEmpty)
+        const KhaanaEmptyState(message: 'No customer ratings yet. Completed deliveries will appear here once rated.')
+      else
+        for (final item in ratings) ...[
+          KhaanaCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Expanded(
+                  child: Text(
+                    '${item['customer'] ?? 'Customer'} · ${item['orderId'] ?? ''}',
+                    style: KhaanaType.body.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                Text(
+                  '${((item['rating'] as num?)?.toInt() ?? 5)} ★',
+                  style: KhaanaType.body.copyWith(color: KhaanaColors.brandText, fontWeight: FontWeight.w800),
+                ),
+              ]),
+              if ((item['date'] ?? '').toString().isNotEmpty) ...[
+                const SizedBox(height: KhaanaSpace.s1),
+                Text('${item['date']}', style: KhaanaType.caption),
+              ],
+              const SizedBox(height: KhaanaSpace.s2),
+              Text('${item['comment'] ?? ''}', style: KhaanaType.bodySmall),
+            ]),
+          ),
+          const SizedBox(height: KhaanaSpace.s2),
+        ],
+      _primary('Refresh ratings', _load),
+    ]);
   }
 
   Map<String, dynamic>? _trackedOrder(Map<String, dynamic> data) {

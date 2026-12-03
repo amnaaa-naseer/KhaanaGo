@@ -204,13 +204,13 @@
       "code": "259517",
       "customer": "Ayesha Khan",
       "vendorName": "BakeCharm",
-      "createdAt": "2026-11-18T14:04:15.726Z",
+      "createdAt": "2026-12-03T21:23:01.242Z",
       "events": {
-        "placed": "2026-11-18T14:04:15.726Z",
-        "accepted": "2026-11-18T14:04:15.732Z",
-        "preparing": "2026-11-18T14:04:15.736Z",
-        "handedToRider": "2026-11-18T14:04:15.741Z",
-        "ready": "2026-11-18T14:04:15.748Z"
+        "placed": "2026-12-03T21:23:01.242Z",
+        "accepted": "2026-12-03T21:23:01.246Z",
+        "preparing": "2026-12-03T21:23:01.250Z",
+        "handedToRider": "2026-12-03T21:23:01.253Z",
+        "ready": "2026-12-03T21:23:01.257Z"
       },
       "riderId": "rider",
       "rider": {
@@ -230,7 +230,7 @@
           "price": 1850,
           "qty": 1,
           "fragile": true,
-          "note": "No nuts"
+          "note": ""
         }
       ],
       "slotId": "2030",
@@ -245,24 +245,35 @@
       "code": "251598",
       "customer": "Ayesha Khan",
       "vendorName": "BakeCharm",
-      "createdAt": "2026-11-18T14:04:15.660Z",
+      "createdAt": "2026-12-03T21:23:01.149Z",
       "events": {
-        "placed": "2026-11-18T14:04:15.660Z",
-        "accepted": "2026-11-18T14:04:15.671Z",
-        "preparing": "2026-11-18T14:04:15.678Z",
-        "ready": "2026-11-18T14:04:15.691Z",
-        "onTheWay": "2026-11-18T14:04:15.710Z",
-        "delivered": "2026-11-18T14:04:15.710Z"
+        "placed": "2026-12-03T21:23:01.149Z",
+        "accepted": "2026-12-03T21:23:01.162Z",
+        "preparing": "2026-12-03T21:23:01.171Z",
+        "ready": "2026-12-03T21:23:01.194Z",
+        "onTheWay": "2026-12-03T21:23:01.204Z",
+        "delivered": "2026-12-03T21:23:01.204Z"
       },
       "riderId": "rider",
       "rider": {
         "id": "rider",
         "name": "Hamza Ali",
         "vehicle": "Motorbike"
+      },
+      "riderRating": {
+        "rating": 5,
+        "comment": "Fast delivery and friendly rider",
+        "ratedAt": "2026-12-03T21:23:01.207Z"
       }
     }
   ],
-  "holds": [],
+  "holds": [
+    {
+      "userId": "cust",
+      "slotId": "1830",
+      "expiresAt": "2026-12-03T21:28:01.154Z"
+    }
+  ],
   "invoices": [
     {
       "id": "INV-KG-1042",
@@ -344,67 +355,73 @@
   "submissions": {},
   "audit": [
     {
-      "at": "2026-11-18T14:04:15.660Z",
+      "at": "2026-12-03T21:23:01.149Z",
       "actor": "customer",
       "action": "Placed KG-1042",
       "screen": "E3-US2-UI2"
     },
     {
-      "at": "2026-11-18T14:04:15.671Z",
-      "actor": "vendor_owner",
+      "at": "2026-12-03T21:23:01.162Z",
+      "actor": "vendor_staff",
       "action": "accept KG-1042",
-      "screen": ""
+      "screen": "E7-US3-UI1"
     },
     {
-      "at": "2026-11-18T14:04:15.679Z",
-      "actor": "vendor_owner",
+      "at": "2026-12-03T21:23:01.171Z",
+      "actor": "vendor_staff",
       "action": "ready KG-1042",
       "screen": ""
     },
     {
-      "at": "2026-11-18T14:04:15.691Z",
+      "at": "2026-12-03T21:23:01.194Z",
       "actor": "rider",
       "action": "pickup KG-1042",
       "screen": ""
     },
     {
-      "at": "2026-11-18T14:04:15.701Z",
+      "at": "2026-12-03T21:23:01.198Z",
       "actor": "rider",
       "action": "pickup KG-1042",
       "screen": ""
     },
     {
-      "at": "2026-11-18T14:04:15.710Z",
+      "at": "2026-12-03T21:23:01.204Z",
       "actor": "rider",
       "action": "deliver KG-1042",
       "screen": ""
     },
     {
-      "at": "2026-11-18T14:04:15.726Z",
+      "at": "2026-12-03T21:23:01.207Z",
+      "actor": "customer",
+      "action": "Rated rider for KG-1042 (5★)",
+      "screen": "E17-US1-UI1"
+    },
+    {
+      "at": "2026-12-03T21:23:01.242Z",
       "actor": "customer",
       "action": "Placed KG-1043",
       "screen": "E3-US2-UI2"
     },
     {
-      "at": "2026-11-18T14:04:15.732Z",
+      "at": "2026-12-03T21:23:01.246Z",
       "actor": "vendor_owner",
       "action": "accept KG-1043",
       "screen": ""
     },
     {
-      "at": "2026-11-18T14:04:15.737Z",
+      "at": "2026-12-03T21:23:01.250Z",
       "actor": "vendor_owner",
       "action": "ready KG-1043",
       "screen": ""
     },
     {
-      "at": "2026-11-18T14:04:15.741Z",
+      "at": "2026-12-03T21:23:01.254Z",
       "actor": "vendor_owner",
       "action": "handoff KG-1043",
       "screen": ""
     },
     {
-      "at": "2026-11-18T14:04:15.748Z",
+      "at": "2026-12-03T21:23:01.257Z",
       "actor": "rider",
       "action": "pickup KG-1043",
       "screen": ""
@@ -419,7 +436,7 @@
       "status": "closed",
       "vendorName": "BakeCharm",
       "slotLabel": "8:30 PM",
-      "createdAt": "2026-11-18T14:04:15.679Z"
+      "createdAt": "2026-12-03T21:23:01.171Z"
     },
     {
       "id": "ALERT-KG-1043",
@@ -429,7 +446,7 @@
       "status": "closed",
       "vendorName": "BakeCharm",
       "slotLabel": "7:00 PM",
-      "createdAt": "2026-11-18T14:04:15.737Z"
+      "createdAt": "2026-12-03T21:23:01.250Z"
     }
   ],
   "finance": {
@@ -437,6 +454,54 @@
     "commission": 278,
     "expenses": 1200
   },
+  "riderRatings": [
+    {
+      "id": "RAT-KG-1042",
+      "riderId": "rider",
+      "orderId": "KG-1042",
+      "customer": "Ayesha Khan",
+      "rating": 5,
+      "comment": "Fast delivery and friendly rider",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "RAT-1",
+      "riderId": "rider",
+      "orderId": "KG-1039",
+      "customer": "Ayesha Khan",
+      "rating": 5,
+      "comment": "Arrived right on time and handled the cake carefully.",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "RAT-2",
+      "riderId": "rider",
+      "orderId": "KG-1035",
+      "customer": "Bilal Ahmed",
+      "rating": 5,
+      "comment": "Polite rider and clear delivery updates.",
+      "date": "2026-11-30"
+    },
+    {
+      "id": "RAT-3",
+      "riderId": "rider",
+      "orderId": "KG-1031",
+      "customer": "Sana Tariq",
+      "rating": 4,
+      "comment": "Quick pickup from BakeCharm, smooth handover.",
+      "date": "2026-11-29"
+    }
+  ],
+  "movements": [],
+  "expenseLines": [
+    {
+      "id": "exp-start",
+      "category": "Starting costs",
+      "amount": 1200,
+      "date": "2026-12-01"
+    }
+  ],
+  "payments": [],
   "nextOrder": 1044,
   "demo": true
 }

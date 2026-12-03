@@ -269,7 +269,7 @@ class _VendorCard extends StatelessWidget {
 }
 
 class CustomerTracking extends StatelessWidget {
-  const CustomerTracking({super.key, required this.order, required this.onOpen, this.vendorName = '', this.onBack, this.onDevToggle, this.devTools = false, this.onOpenCatalog});
+  const CustomerTracking({super.key, required this.order, required this.onOpen, this.vendorName = '', this.onBack, this.onDevToggle, this.devTools = false, this.onOpenCatalog, this.onRateRider});
 
   final Map<String, dynamic>? order;
   final void Function(String id) onOpen;
@@ -278,6 +278,7 @@ class CustomerTracking extends StatelessWidget {
   final VoidCallback? onDevToggle;
   final bool devTools;
   final VoidCallback? onOpenCatalog;
+  final Future<void> Function(String orderId, int rating, String comment)? onRateRider;
 
   @override
   Widget build(BuildContext context) {
@@ -302,6 +303,8 @@ class CustomerTracking extends StatelessWidget {
       ]);
     }
     final rider = current['rider'] is Map ? Map<String, dynamic>.from(current['rider'] as Map) : null;
+    final existingRating = current['riderRating'] is Map ? Map<String, dynamic>.from(current['riderRating'] as Map) : null;
+    final isDelivered = current['status'] == 'delivered';
     final lines = ((current['lines'] as List?) ?? []).whereType<Map>().toList();
     final kitchen = '${current['vendorName'] ?? vendorName}';
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -329,7 +332,16 @@ class CustomerTracking extends StatelessWidget {
       _Stepper(order: current),
       if (rider != null) ...[
         const SizedBox(height: KhaanaSpace.s4),
-        _RiderCard(rider: rider, code: current['code']?.toString()),
+        _RiderCard(
+          key: ValueKey('rider-card-${current['id']}'),
+          rider: rider,
+          code: current['code']?.toString(),
+          isDelivered: isDelivered,
+          existingRating: existingRating,
+          onSubmitRating: onRateRider == null
+              ? null
+              : (rating, comment) => onRateRider!('${current['id']}', rating, comment),
+        ),
       ],
       const SizedBox(height: KhaanaSpace.s4),
       Material(
@@ -399,33 +411,162 @@ class _Stepper extends StatelessWidget {
   }
 }
 
-class _RiderCard extends StatelessWidget {
-  const _RiderCard({required this.rider, this.code});
+class _RiderCard extends StatefulWidget {
+  const _RiderCard({
+    super.key,
+    required this.rider,
+    this.code,
+    this.isDelivered = false,
+    this.existingRating,
+    this.onSubmitRating,
+  });
 
   final Map rider;
   final String? code;
+  final bool isDelivered;
+  final Map<String, dynamic>? existingRating;
+  final Future<void> Function(int rating, String comment)? onSubmitRating;
+
+  @override
+  State<_RiderCard> createState() => _RiderCardState();
+}
+
+class _RiderCardState extends State<_RiderCard> {
+  late int _stars = (widget.existingRating?['rating'] as num?)?.toInt() ?? 0;
+  late final TextEditingController _review = TextEditingController(
+    text: _initialComment(widget.existingRating),
+  );
+  var _submitting = false;
+  var _submitted = false;
+  String? _error;
+
+  static String _initialComment(Map<String, dynamic>? existing) {
+    final raw = existing?['comment']?.toString() ?? '';
+    return raw == 'No written comment.' ? '' : raw;
+  }
+
+  @override
+  void didUpdateWidget(covariant _RiderCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.existingRating != oldWidget.existingRating && widget.existingRating != null) {
+      _stars = (widget.existingRating?['rating'] as num?)?.toInt() ?? _stars;
+      final comment = _initialComment(widget.existingRating);
+      if (_review.text.isEmpty && comment.isNotEmpty) {
+        _review.text = comment;
+      }
+      _submitted = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    _review.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_stars < 1 || _stars > 5) {
+      setState(() => _error = 'Please select a star rating.');
+      return;
+    }
+    if (widget.onSubmitRating == null) return;
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await widget.onSubmitRating!(_stars, _review.text);
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _submitted = true;
+      });
+    } catch (err) {
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _error = err.toString();
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final alreadySaved = _submitted || widget.existingRating != null;
     return Material(
       color: KhaanaColors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(KhaanaRadius.card), side: const BorderSide(color: KhaanaColors.line)),
       child: Padding(
         padding: KhaanaSpace.card,
-        child: Row(children: [
-          const CircleAvatar(backgroundColor: KhaanaColors.brandTint, child: Icon(Icons.two_wheeler, color: KhaanaColors.brand)),
-          const SizedBox(width: KhaanaSpace.s4),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${rider['name']}', style: KhaanaType.body.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: KhaanaSpace.s2),
-              Text('${rider['vehicle'] ?? 'Rider'}', style: KhaanaType.body.copyWith(color: KhaanaColors.muted)),
-              if (code != null && code!.isNotEmpty) ...[
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const CircleAvatar(backgroundColor: KhaanaColors.brandTint, child: Icon(Icons.two_wheeler, color: KhaanaColors.brand)),
+            const SizedBox(width: KhaanaSpace.s4),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${widget.rider['name']}', style: KhaanaType.body.copyWith(fontWeight: FontWeight.w800)),
                 const SizedBox(height: KhaanaSpace.s2),
-                Text('Code $code', style: KhaanaType.body.copyWith(fontWeight: FontWeight.w700)),
-              ],
+                Text('${widget.rider['vehicle'] ?? 'Rider'}', style: KhaanaType.body.copyWith(color: KhaanaColors.muted)),
+                if (widget.code != null && widget.code!.isNotEmpty) ...[
+                  const SizedBox(height: KhaanaSpace.s2),
+                  Text('Code ${widget.code}', style: KhaanaType.body.copyWith(fontWeight: FontWeight.w700)),
+                ],
+              ]),
+            ),
+          ]),
+          if (widget.isDelivered) ...[
+            const Divider(height: KhaanaSpace.s5, color: KhaanaColors.line),
+            Text('Rate your rider', style: KhaanaType.bodySmall.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: KhaanaSpace.s1),
+            Row(children: [
+              for (var star = 1; star <= 5; star++)
+                IconButton(
+                  key: Key('rider-rating-star-$star'),
+                  tooltip: '$star star${star == 1 ? '' : 's'}',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                  onPressed: _submitting ? null : () => setState(() {
+                    _stars = star;
+                    _error = null;
+                  }),
+                  icon: Icon(
+                    star <= _stars ? Icons.star : Icons.star_border,
+                    color: star <= _stars ? KhaanaColors.brand : KhaanaColors.muted,
+                    size: 28,
+                  ),
+                ),
             ]),
-          ),
+            const SizedBox(height: KhaanaSpace.s2),
+            TextField(
+              key: const Key('rider-review-input'),
+              controller: _review,
+              enabled: !_submitting,
+              maxLength: 500,
+              minLines: 1,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                hintText: 'Leave a review',
+                counterText: '',
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: KhaanaSpace.s2),
+              Text(_error!, style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.full)),
+            ] else if (alreadySaved) ...[
+              const SizedBox(height: KhaanaSpace.s2),
+              Text(
+                'Thanks! Saved $_stars ★ review for ${widget.rider['name']}.',
+                style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.ok, fontWeight: FontWeight.w700),
+              ),
+            ],
+            const SizedBox(height: KhaanaSpace.s3),
+            KhaanaButton(
+              key: const Key('submit-rider-rating'),
+              label: alreadySaved ? 'Update review' : 'Submit review',
+              loading: _submitting,
+              onPressed: widget.onSubmitRating == null ? null : _submit,
+            ),
+          ],
         ]),
       ),
     );

@@ -6,6 +6,12 @@ import { fileURLToPath } from 'node:url'
 const root = dirname(fileURLToPath(import.meta.url))
 const statePath = join(root, 'data', 'state.json')
 
+const defaultRiderRatings = () => [
+  { id: 'RAT-1', riderId: 'rider', orderId: 'KG-1039', customer: 'Ayesha Khan', rating: 5, comment: 'Arrived right on time and handled the cake carefully.', date: '2026-12-01' },
+  { id: 'RAT-2', riderId: 'rider', orderId: 'KG-1035', customer: 'Bilal Ahmed', rating: 5, comment: 'Polite rider and clear delivery updates.', date: '2026-11-30' },
+  { id: 'RAT-3', riderId: 'rider', orderId: 'KG-1031', customer: 'Sana Tariq', rating: 4, comment: 'Quick pickup from BakeCharm, smooth handover.', date: '2026-11-29' },
+]
+
 export function freshState() {
   return {
     vendors: [
@@ -51,6 +57,7 @@ export function freshState() {
     audit: [],
     alerts: [],
     finance: { revenue: 0, commission: 0, expenses: 1200 },
+    riderRatings: defaultRiderRatings(),
     movements: [],
     expenseLines: [{ id: 'exp-start', category: 'Starting costs', amount: 1200, date: '2026-12-01' }],
     payments: [],
@@ -178,6 +185,7 @@ function publicState(user) {
     expenseLines: !user || role === 'vendor_staff' || role === 'customer' || role === 'rider' ? null : (state.expenseLines || []),
     payments: !user || role === 'vendor_staff' || role === 'customer' || role === 'rider' ? null : (state.payments || []),
     riders: state.users.filter((user) => user.role === 'rider').map((user) => ({ name: user.name, vehicle: user.vehicle, approved: user.approved })),
+    riderRatings: (state.riderRatings || []).filter((item) => !user || user.role !== 'rider' || item.riderId === user.id),
     offers: state.offers || [],
     alerts: role === 'rider' ? (state.alerts || []).filter((alert) => alert.riderId === user.id && alert.status === 'open') : [],
     team: state.users.filter((user) => user.role === 'vendor_owner' || user.role === 'vendor_staff').map((user) => ({ name: user.name, role: user.role === 'vendor_owner' ? 'Owner' : 'Kitchen' })),
@@ -224,6 +232,9 @@ const OWNER_BOOKS = new Set([
 function ensureBooks() {
   if (!Array.isArray(state.movements)) state.movements = []
   if (!Array.isArray(state.payments)) state.payments = []
+  if (!Array.isArray(state.riderRatings)) {
+    state.riderRatings = defaultRiderRatings()
+  }
   if (!Array.isArray(state.expenseLines)) {
     state.expenseLines = [{ id: 'exp-start', category: 'Starting costs', amount: Number(state.finance?.expenses || 0), date: '2026-12-01' }]
   }
@@ -527,6 +538,39 @@ export function handle(req, res, body) {
     state.audit.push({ at: new Date().toISOString(), actor: user.role, action: `${action} ${order.id}`, screen: body.screen || '' })
     persist()
     return json(res, 200, order)
+  }
+
+  const rate = url.pathname.match(/^\/v1\/orders\/([^/]+)\/rate$/)
+  if (rate && req.method === 'POST') {
+    ensureBooks()
+    if (!user || user.role !== 'customer') return json(res, 401, { error: 'Sign in as a customer to leave a rating.' })
+    const order = state.orders.find((o) => o.id === rate[1])
+    if (!order) return json(res, 404, { error: 'Order not found.' })
+    if (order.customerId && order.customerId !== user.id) return json(res, 403, { error: 'You cannot rate this order.' })
+    if (order.status !== 'delivered') return json(res, 409, { error: 'You can rate the rider once the order is delivered.' })
+    const stars = Number(body.rating)
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) return json(res, 400, { error: 'Select a 1 to 5 star rating.' })
+    const comment = String(body.comment || '').trim().slice(0, 500)
+    const at = new Date().toISOString()
+    const entry = {
+      id: `RAT-${order.id}`,
+      riderId: order.riderId || 'rider',
+      orderId: order.id,
+      customer: order.customer || user.name || 'Customer',
+      rating: stars,
+      comment: comment || 'No written comment.',
+      date: at.slice(0, 10),
+    }
+    const existingIndex = state.riderRatings.findIndex((item) => item.orderId === order.id)
+    if (existingIndex >= 0) {
+      state.riderRatings[existingIndex] = entry
+    } else {
+      state.riderRatings.unshift(entry)
+    }
+    order.riderRating = { rating: stars, comment: entry.comment, ratedAt: at }
+    state.audit.push({ at, actor: user.role, action: `Rated rider for ${order.id} (${stars}★)`, screen: 'E17-US1-UI1' })
+    persist()
+    return json(res, 200, { order, riderRating: entry, riderRatings: state.riderRatings })
   }
 
   const submit = url.pathname.match(/^\/v1\/screens\/([^/]+)\/submit$/)

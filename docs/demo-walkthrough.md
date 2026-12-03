@@ -43,7 +43,7 @@ Use the new order number from Flow 1 everywhere after that. Older orders may alr
 
 On the customer app and the rider app, long-press the screen title until the menu icon appears. Press that icon. Search by the screen title. Design IDs are not shown in the product.
 
-On the vendor portal and the admin portal, use the left sidebar. Long-pressing the page title shows Loading, Empty, and Error. It does not open the rest of the catalog. A vendor story that is not in the sidebar is specified in Chapter 2, Section 2.4. Do not hunt for it in the menu.
+On the vendor portal and the admin portal, long-press the page title for about a second. On Live Orders, long-press the heading **Live kitchen board**. A **Screen list** button appears at the top right. Press it, search by the screen title, and press the title. The left sidebar stays the short path for the main modules. Design IDs are not shown.
 
 A catalog screen shows its title and the fields named for that screen. **Save** shows **Saved.** It does not move the order, change stock, or change a commission rule.
 
@@ -55,6 +55,7 @@ A catalog screen shows its title and the fields named for that screen. **Save** 
 4. Flow 4. The rest of the rider flows.
 5. Flow 5. Platform administration.
 6. Flow 6. Negative and irregular paths, as a separate pass. None of these should create a second delivered order.
+7. Flow 7. Every remaining interface, one epic at a time. Do this after Flow 1 so the delivered order is on the board.
 
 ## Flow 1. One order across all four roles
 
@@ -75,7 +76,7 @@ Expected: Home opens. The address line reads **F-11, Islamabad**. The bottom bar
 2. Press the **Open now** chip, then press it again to clear it.
 3. Press the **BakeCharm** card.
 
-Expected: BakeCharm shows a rating, **40–55 min**, and a capacity chip (**Quiet**, **Busy**, or **Fully booked**) plus the next slot. Margalla Grill is not tappable and reads **Opens at 12:00 pm**. The menu is titled **BakeCharm**. **Chocolate fudge cake** is **Rs 1850**. **Walnut brownie** is grey and reads **Sold out**.
+Expected: BakeCharm shows a rating, **40–55 min**, and a capacity chip (**Quiet**, **Busy**, or **Fully booked**) plus the next slot. Margalla Grill is not tappable and reads **Opens at 12:00 pm**. The menu screen is **Vendor menu**, titled **BakeCharm**. **Chocolate fudge cake** is **Rs 1850**. **Walnut brownie** is grey and reads **Sold out**.
 
 ### 3. Customise
 
@@ -84,7 +85,7 @@ Expected: BakeCharm shows a rating, **40–55 min**, and a capacity chip (**Quie
 3. In **Instructions for the kitchen**, type `No nuts`.
 4. Press **Save customization**.
 
-Expected: the item screen shows **Rs 1850**, **Fragile · express only**, and **Allergens: Milk, egg, gluten**. The cart reads **1 × Chocolate fudge cake**, **No nuts**, **Food Rs 1850**, and **One kitchen per order: BakeCharm**.
+Expected: the item screen is **Item detail** and shows **Rs 1850**, **Fragile · express only**, and **Allergens: Milk, egg, gluten**. The instructions screen is **Customization builder**. The cart is **Cart** and reads **1 × Chocolate fudge cake**, **No nuts**, **Food Rs 1850**, and **One kitchen per order: BakeCharm**.
 
 ### 4. Pick a slot
 
@@ -94,7 +95,7 @@ Expected: the item screen shows **Rs 1850**, **Fragile · express only**, and **
 4. Tap the first BakeCharm time that is not greyed out. Typical times are **6:30 PM**, **7:00 PM**, **7:30 PM**, and **8:30 PM**. Skip any row you cannot tap.
 5. Press **Hold this slot**.
 
-Expected: trying to select **Pooled** does nothing useful, and the row says **Not available for fragile items**. After the hold, the notice reads **Slot held for 5 minutes** and the payment screen opens. If the hold expired, go back, pick the slot again, and hold it again before paying.
+Expected: the delivery screen is **Delivery type**. Trying to select **Pooled** does nothing useful, and the row says **Not available for fragile items**. The times are **Slot selector**. After the hold, the notice reads **Slot held for 5 minutes** and the payment screen opens. If the hold expired, go back, pick the slot again, and hold it again before paying.
 
 ### 5. Pay
 
@@ -102,12 +103,12 @@ Expected: trying to select **Pooled** does nothing useful, and the row says **No
 2. Press **Review order**.
 3. Check the summary, then press **Place order**.
 
-Expected: the review reads **1 × Chocolate fudge cake · BakeCharm**, the slot you held, **express**, **Cash on delivery**, **Food Rs 1850**, **Delivery Rs 180**, and **Total Rs 2030**. Place order opens live tracking. The large line is **Ready by** the slot time, with **pm** in lower case. The stepper highlights **Placed**. Expand **Order KG-…** and you see **1 × Chocolate fudge cake** and **Cash on delivery**.
+Expected: the method screen is **Payment method**. The review reads **1 × Chocolate fudge cake · BakeCharm**, the slot you held, **express**, **Cash on delivery**, **Food Rs 1850**, **Delivery Rs 180**, and **Total Rs 2030**. Place order opens **Live tracking**. The large line is **Ready by** the slot time, with **pm** in lower case. The stepper highlights **Placed**. Expand **Order KG-…** and you see **1 × Chocolate fudge cake** and **Cash on delivery**.
 
 ### 6. Vendor receives it
 
 1. Open http://localhost:5173.
-2. Sign in as `owner@bakecharm.test` / `password12`.
+2. On the vendor portal, sign in as `owner@bakecharm.test` / `password12`. The heading before you are signed in is **Vendor portal**. The inventory name of that page is **Vendor sign-in**.
 3. Stay on **Live Orders**.
 
 Expected: within about 3 seconds a card appears in **New** with an orange highlight that fades. The card shows the order number, **Just now**, a **Ref** thumbnail, **1 × Chocolate fudge cake**, **No nuts**, the slot, a **COD** badge, and **Accept**. The sidebar is Dashboard, Live Orders, Menu, Inventory (BOM/MRP), Capacity, Offers, Finance, Staff, and Settings.
@@ -131,7 +132,7 @@ Leave the card in **Ready**. Do not press **Hand to rider** yet. That button mar
 1. Open the rider app and sign in as `03007654321` / `password12`. Press **Continue**.
 2. Stay on the rider home.
 
-Expected: a ready alert for this order number, with a way to pick it up, without opening the hidden screen list. The bottom bar is Home, Deliveries, Earnings, and Profile.
+Expected: the home screen is **Home: offline and online**. A ready alert for this order number appears, with a way to pick it up, without opening the hidden screen list. The bottom bar is Home, Deliveries, Earnings, and Profile.
 
 ### 10. Rider pickup
 
@@ -243,7 +244,7 @@ Do this after Flow 1 so **Orders** has the delivered cake. Open anything that is
 ### Bottom bar
 
 1. Press **Orders**. Expected: the delivered order is listed. Press the row to return to tracking.
-2. Press **Assistant**. Type anything and press **Send**. Expected: the reply is **I can open your latest order or the kitchen board.** Say that this reply is scripted. No model is claimed.
+2. Press **Assistant**. The screen is **Assistant chat**. Type anything and press **Send**. Expected: the reply is **I can open your latest order or the kitchen board.** Say that this reply is scripted. No model is claimed.
 3. Press **Profile**. Expected: the heading is **Profile**, with fields for name, mobile, and email. **Save** shows **Saved.** It does not by itself change the number used for rider contact.
 
 ### Screen list, in this order
@@ -282,6 +283,10 @@ Search for the title, read the heading, and say the one line. Then go back. Do n
 | Complaint form | The customer files a problem against the order. |
 | Complaint status | The same complaint can be followed later. |
 | Voice order | Voice is an input on top of the same order rules, not a second menu. |
+| App launch | The logo shows while the app decides. A saved session opens Home. No session opens Login. |
+| Slot taken dialog | The message is that the slot was just taken, with the nearest free times. Two people booking one slot at the same moment is a server check. This screen is the message the second person sees. |
+| Slot released dialog | The hold ended. The customer goes back to the slot list. The place is free again. |
+| Responsive web layouts | Narrow the browser below 600 px. Home, Orders, Assistant, and Profile stay reachable. Widen it again before the next step. |
 | Offline banner and pending-sync badge | An action taken offline stays Pending. It is not shown as confirmed. |
 | Sync conflict message | After reconnect, the screen says what changed and which version was kept. |
 | Something went wrong | A plain reason and **Try again**. No technical code. |
@@ -293,7 +298,7 @@ Epics: E1 rider registration and profile, E13 dispatch and navigation, E14 pooli
 
 ### Bottom bar, after Flow 1
 
-1. **Home** is the online screen and the ready alert.
+1. **Home** is **Home: offline and online**, the online screen and the ready alert.
 2. Press **Deliveries**. Expected: if the order is still out for delivery, this is **Head to pickup** and shows the order. If it is already delivered, the screen says there is no active delivery, with **Refresh deliveries**.
 3. Press **Earnings**. Expected: the heading is **Shift summary**. It shows deliveries and earnings for what this rider has completed. A waiting-fee rate is not shown, because that rate is not decided.
 4. Press **Profile**. Expected: the heading is **Rider profile**, with fields for details, vehicle type, and document status.
@@ -338,6 +343,7 @@ Epics: E1 rider registration and profile, E13 dispatch and navigation, E14 pooli
 | Display and alerts | Larger type and a high-contrast trip screen. |
 | Data saver | Fewer map tiles when the connection is poor. |
 | Tariff settings | Base fee and per-kilometre rate. The rider can see the parts of the fare. |
+| App launch | The rider logo shows, then Sign in if there is no session. |
 
 ## Flow 5. Platform administration
 
@@ -356,6 +362,18 @@ Stay signed in as `admin@khaanago.test`. The sidebar groups are the demo. Press 
 | Complaints and ratings | Complaints queue, Complaint detail, Rating review | A customer complaint and a rating can be reviewed without opening a recipe. |
 | Audit log | Audit investigation | Sensitive actions are listed against a person and a time. The screen does not prove that a past row cannot be edited. |
 | Users | Users, then User detail | An administrator can open an account. Suspension is a separate confirmation, not this Save button. |
+
+Then open these from **Screen list**. They are not a first click in the sidebar.
+
+| Title | Say this |
+| --- | --- |
+| Decision dialog | Approve, reject, or ask for more information. The reason is kept with the decision. |
+| Create or edit buffer rule | A weather, Ramadan, or peak rule has a window and an extra number of minutes. |
+| Suspend user | Suspension asks for confirmation. The account cannot sign in. Past orders stay. |
+| Resolve complaint | Closing a complaint records the outcome the customer can see on Complaint status. |
+| Safety escalations | A missed voice or IVR check-in is listed here for an administrator. |
+| Export audit log | The export is a copy of the investigation view. It does not prove a past row cannot be edited. |
+| Responsive admin layouts | Narrow the browser. The sidebar collapses behind the menu button. Widen it again afterwards. |
 
 Shared admin states, from the customer screen list if you are asked about failures: **Something went wrong**, **Page not found (web)**, **Offline banner and pending-sync badge**, and **Sync conflict message**. Say the same sentences as in Flow 3.
 
@@ -438,9 +456,10 @@ Expected: that button tries to pick the order up again. It does not deliver it. 
 ### Staff blocked from finance and recipes
 
 1. Sign in to the vendor portal as `staff@bakecharm.test`.
-2. Look for **Finance**, **Inventory (BOM/MRP)**, or a recipe page.
+2. Look for **Finance** or **Inventory (BOM/MRP)** in the sidebar.
+3. Long-press the Live Orders heading, press **Screen list**, and open **Recipe list**, then **Finance dashboard**.
 
-Expected: those links are not in the sidebar. Staff stay on **Live Orders**. The requirement also denies the data from the API. The missing menu is the part this demo shows.
+Expected: Finance and Inventory are not in the sidebar. Staff stay on **Live Orders** until you open a hidden screen. **Recipe list** and **Finance dashboard** then say **You do not have access to this page.** Press **Back to kitchen board**. Sign out and sign back in as the owner before Flow 7.
 
 ### Two kitchens and a sold-out line
 
@@ -460,4 +479,170 @@ Expected: the order is not confirmed. Turn the switch off before any later order
 
 **Did the tests pass?** No test execution is claimed from this demo. The screen shows the result a person can see. Say so when the question is about a token, a lock, a callback, or an audit row.
 
-**Is anything missing from the sidebar?** Yes. Owner recipes, wastage, invoice lines, voice commands, and the owner audit log are specified and are not sidebar items in this build. Staff not seeing them is intentional.
+**Is anything missing from the sidebar?** The sidebar is the short path. Recipes, wastage, invoice lines, voice commands, and the owner audit log are in **Screen list**. Staff who open them see **You do not have access to this page.**
+
+## Flow 7. Every remaining interface
+
+Do this signed in as the owner, the customer, or the admin, as named. Open each title from the screen list for that app. The heading must match the title. The save button reads **Save** plus that title, for example **Save Recipe list**. Press it only where a step says to. **Saved.** does not move the Flow 1 order, change stock, add an expense, or change a commission rule. Several finance titles share one summary: revenue, commission, expenses, and the invoice table. Say what the fields add. A title that is only fields is still the specified screen.
+
+### E1. Accounts, staff, and owner-only data
+
+Customer registration, reset, profile, and addresses are in Flow 3. Rider registration and profile are in Flow 4. Owner sign-in, the dashboard, the staff list, and the staff lockout are in Flows 1, 2, and 6.
+
+On the vendor portal, as the owner, open these in order.
+
+| Title | What you check |
+| --- | --- |
+| Account locked | The page says the account is locked after repeated wrong passwords and tells the owner. This demo does not count five failures by itself. The page is the result the sixth attempt shows. |
+| Reset password | A code and a new password, with the same 8-to-128 strength rule as the customer. |
+| No access | The permission message. Staff reach this page for real in Flow 6. As the owner, opening it only shows the message. |
+| Staff home | The kitchen-staff home: the board and assigned work, without finance or recipes. |
+| Add or edit staff | Name, employee ID, and a duty set such as taking orders, preparing orders, or editing stock. |
+| Deactivate staff | A confirmation that the person can no longer sign in. Say that past audit rows stay. The screen does not prove the stored history. |
+| Bank details and payout account | The owner can see and edit the payout account. A staff member who opens this title gets **You do not have access to this page.** |
+
+### E2. Menu, hours, and customization options
+
+Menu list and the business profile are in Flow 2. Open the rest as the owner.
+
+| Title | What you check |
+| --- | --- |
+| Operating hours and open/closed | Hours for the week and a manual close. A closed kitchen is the Margalla Grill card the customer cannot order from. |
+| Add or edit item | Name, price, category, photo, description, and add-ons. A negative or non-numeric price is the error this page is for. |
+| Remove item | A confirmation. If customers already have the item in a cart, checkout of that line is blocked. |
+| Customization options | Sizes, flavours, add-ons, custom text, and which of those the customer is allowed to request. |
+
+### E4. Vendor review of a custom order
+
+1. Open **Custom order review**.
+2. Read the customer's note. For the Flow 1 cake that note is **No nuts**, and the item is fragile.
+
+Expected: the vendor can accept the request or decline it with a reason. A declined custom order tells the customer and does not go to the kitchen as an approved custom. Fragile still cannot be pooled. That exclusion was shown in Flow 1.
+
+### E5 and E6. Capacity, pause, and buffers
+
+Live utilisation is in Flow 2. The customer slot list and the full 7:30 PM row are in Flows 1 and 6.
+
+| Title | What you check |
+| --- | --- |
+| Kitchen capacity setup | Hourly capacity and the weight of a long custom item. An invalid number is rejected and the previous value stays. |
+| Temporary capacity change | A temporary lower limit, with a return to the normal limit afterwards. Confirmed orders stay. |
+| Intake paused | The kitchen has stopped taking new orders. The customer is offered another time instead of a slot the kitchen cannot cook. |
+| Buffers and overrides | Extra minutes for weather, Ramadan, or a known peak. The customer-facing delay text is **Delay explanation** in Flow 3. |
+
+Preparation time and the arrival window are the **Ready by** line on the customer's live tracking screen in Flow 1. Say that the estimate includes the kitchen queue, the item, the distance, and any buffer. It is not a guaranteed clock time.
+
+### E7. Kitchen ticket, reject, history, and voice
+
+The live board, Accept, and Mark ready are in Flow 1.
+
+| Title | What you check |
+| --- | --- |
+| New order alert | The alert for a new ticket. On the live board this is the orange highlight on the new card. |
+| Order ticket | Order number, items, the custom note, and the allergen warning as the warning on the card. |
+| Reject order | A reason is required. The customer is told and the order does not stay in Preparing. Do this only on a spare order, not on the delivered Flow 1 cake. |
+| Order history | Past tickets, including the delivered cake, newest first. |
+| Voice commands | A hands-free way to accept or mark ready. Say that the spoken command is simulated in this demo. The board buttons are the path you already used. |
+
+### E8. Recipes, nutrition, and allergens
+
+Open these as the owner, in this order. Then say the matching customer evidence from Flow 1: the cake shows **Allergens: Milk, egg, gluten**. The recipe quantities are not on that customer screen.
+
+| Title | What you check |
+| --- | --- |
+| Recipe list | The heading and the fields for the recipes the owner can open. There is no second recipe table here. The cake quantities are on **Inventory (BOM/MRP)** in Flow 2. Staff who open this title see **You do not have access to this page.** |
+| Recipe editor | Fields for ingredients and quantities. Those quantities are the bill of materials already shown under Inventory. |
+| Nutrition and allergen review | Fields for calories and allergens computed from the recipe. The customer-facing badge is **Allergens: Milk, egg, gluten** on the cake. The badge is hidden when a dish has no nutrition data. |
+| Recipe change impact | Fields for the rule that changing the recipe updates the bill of materials and the nutrition badge together. |
+
+### E9. Stock, wastage, and the material plan
+
+The material requirements planner in Flow 2 is the summary. Open the rest as the owner.
+
+| Title | What you check |
+| --- | --- |
+| Stock list | The ingredient table: flour, cream, and eggs, with on-hand quantities. After the delivered cake, cream is still under 3 L. |
+| Add or edit ingredient | Fields for name, unit, on-hand quantity, and reorder level. |
+| Stock intake | Fields for a delivery of stock. **Save Stock intake** does not increase on-hand. A stock delivery is not a customer order. |
+| Dish BOM | Fields for one dish's ingredients. The cake numbers, flour 0.4 kg, cream 0.2 L, and eggs 3 pcs, are on the Inventory page in Flow 2. |
+| Bulk BOM entry | Fields for several dishes entered together. A row that does not match an ingredient is the rejection this page is for. |
+| Low-stock alerts | The same ingredient table. Cream is the row at or below the reorder of 3 L. |
+| Notification panel | Fields for the same low-stock notice in the vendor's notification list. |
+| Log wastage | Fields for a quantity wasted and a reason. **Save Log wastage** does not reduce on-hand. |
+| Variance report | Fields for expected use against what was logged. The page does not by itself prove a stock ledger. |
+
+### E10. Invoices, payments, refunds, and cash
+
+The customer **Orders** tab and the owner revenue tile are in Flow 1. Open the books as the owner.
+
+| Title | What you check |
+| --- | --- |
+| Invoice list | After the delivered cake this page shows **Revenue Rs 2,030**, **Commission Rs 278**, **Expenses Rs 1,200**, and one invoice: **INV-** plus the order number, **Pending – COD**, **Rs 2,030**. Expenses of Rs 1,200 are the starting demo total, not a cost of this cake. |
+| Invoice detail | The same summary. The fields under it name the lines, the delivery charge, and the total. |
+| Payments | The same summary. The fields name the method and the reference. **Save Payments** does not record a new payment. |
+| Refunds | The same summary. The field is the refund status. **Save Refunds** does not mark the order refunded. |
+| COD reconciliation | The same summary. The field is cash collected against the invoice. |
+| Flag discrepancy | A note to the administrator. This page does not repeat the invoice table. The order is not marked paid. |
+
+The rider screen **Collect cash** is in Flow 4. It is the same cash, seen by the rider.
+
+### E11. Offers beyond the list
+
+The offers list in Flow 2 shows **Weekday cake**, **Active**, **10% off before 5 pm**. Open the rest as the owner.
+
+| Title | What you check |
+| --- | --- |
+| Create or edit offer | A discount, a voucher, or a time window. An offer outside its window does not change the total. The customer sees that refusal on **Voucher and offers sheet**. |
+| Combo builder | Items that must be available together. If one item is sold out, the combo is not offered. |
+| Offer performance | How many times the offer was used and the discount given. The starting demo has the weekday cake offer and no redemption count to invent. |
+
+### E12. Finance beyond the dashboard
+
+The finance dashboard in Flow 2 shows the order count and the kitchen pace. It does not list invoice rows. Open the rest as the owner. A staff member who opens any of these sees **You do not have access to this page.**
+
+| Title | What you check |
+| --- | --- |
+| Commission and payouts | The same tiles as **Invoice list**. Commission on the cake food amount is **Rs 278**. The field under the tiles is deductions per order. |
+| Expenses | The expenses tile is **Rs 1,200**. The fields are category and date. |
+| Add expense | Fields for category, amount, and date. A negative amount is the rejection this page is for. **Save Add expense** does not change the Rs 1,200 tile. |
+| Net profit and dish margins | The same tiles. The fields are revenue minus commission and costs, and a margin per dish. A missing recipe cost is not turned into a made-up profit. |
+| Export report | Fields for the period and the contents. **Save Export report** does not download a file and does not change the figures. |
+
+### E14 and E15. Fleet choice and the vendor tariff
+
+| Title | What you check |
+| --- | --- |
+| Delivery settings | The vendor's own riders, a partner fleet, or both. The customer's fragile cake still cannot use pooled delivery. |
+| Tariff settings | The vendor view of base fee, per-kilometre rate, waiting, and weather or peak. The waiting rate in rupees is not filled in, because it is not decided. The rider's **Tariff settings** screen is the rider's copy of the same parts. |
+
+### E18 and E19. Vendor feedback and the vendor assistant
+
+| Title | What you check |
+| --- | --- |
+| Product feedback | Ratings and comments for a dish, separate from the rider's rating. |
+| Report a problem | The vendor files a problem against an order. This is not the customer's complaint form and not the rider's report. |
+| Vendor assistant | The same scripted assistant, limited to vendor tasks. Ask it for a recipe quantity while thinking of a staff account: staff are not given recipe data. The reply in this demo is scripted. |
+
+### E20. Vendor application before the kitchen exists
+
+These four pages are the application a new vendor fills before an administrator approves them. Open them as the owner only to show the form. Do not treat **Save** as a new approved kitchen.
+
+| Title | What you check |
+| --- | --- |
+| Vendor application 1: business details | Business name, type, contact, and area. |
+| Vendor application 2: documents | The documents the administrator will review. |
+| Vendor application 3: bank details | The payout account submitted with the application. |
+| Application status | Pending, approved, or needs more information. An unapproved vendor is not offered to customers. |
+
+The administrator's review of this application is **Vendor application review** and **Verification queue** in Flow 5.
+
+### E21 and E22. Owner audit and the vendor layout
+
+| Title | What you check |
+| --- | --- |
+| Audit log (owner only) | Actions on this kitchen, with the person and the time. Staff who open it see **You do not have access to this page.** The page does not prove a row cannot be edited. The administrator's copy is **Audit investigation** and **Export audit log** in Flow 5. |
+| Responsive portal layouts | Narrow the browser until the sidebar is behind the menu button. The same pages remain reachable. Widen the window again. |
+
+### What every screen in this script is for
+
+Flows 1 to 7 name all 189 interfaces: 48 customer, 43 rider, 69 vendor, 25 administrator, and 4 shared. Shared failure screens are in Flow 3 and apply inside every app. A title in a table is a step: open it, check the sentence, then go back. A step that does not name a button does not ask you to change demo data.

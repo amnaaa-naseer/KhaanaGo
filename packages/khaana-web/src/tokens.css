@@ -275,6 +275,23 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .ticket { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-button); padding: var(--space-2); margin-top: var(--space-2); }
 }
 .board-wrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.catalog-toggle { position: fixed; z-index: 5; top: var(--space-3); right: var(--space-4); }
+.screen-catalog {
+  position: fixed;
+  z-index: 6;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(420px, 100%);
+  overflow: auto;
+  background: var(--bg);
+  border-left: 1px solid var(--line);
+  padding: var(--space-4);
+}
+.catalog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.screen-catalog h2 { margin: var(--space-4) 0 var(--space-2); font-size: var(--font-small); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.catalog-item { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-radius: var(--radius-button); padding: var(--space-2) var(--space-3); cursor: pointer; color: var(--ink); }
+.catalog-item:hover, .catalog-item[aria-current="page"] { background: var(--brand-tint); }
 .live-orders {
   main { max-width: none; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
   .page { display: flex; flex-direction: column; flex: 1; min-height: 0; }

@@ -100,6 +100,8 @@ export function ScreenApp({ role, homeId }: { role: 'vendor' | 'admin'; homeId: 
   const [devTools, setDevTools] = useState(() => {
     try { return new URLSearchParams(window.location.search).get('dev') === '1' } catch { return false }
   })
+  const [catalogOpen, setCatalogOpen] = useState(false)
+  const [catalogQuery, setCatalogQuery] = useState('')
   const actor = session?.role ?? (role === 'admin' ? 'admin' : 'vendor_owner')
   const nav = role === 'vendor' ? modulesFor(actor).filter((item) => {
     const target = screens.find((screen) => screen.id === item.id)
@@ -152,6 +154,16 @@ export function ScreenApp({ role, homeId }: { role: 'vendor' | 'admin'; homeId: 
   }
 
   const navLabel = nav.find((item) => item.id === spec.id)?.label ?? spec.title
+  const catalogGroups = useMemo(() => {
+    const query = catalogQuery.trim().toLowerCase()
+    const visible = list.filter((screen) => !query || `${screen.title} ${screen.module}`.toLowerCase().includes(query))
+    const groups = new Map<string, ScreenSpec[]>()
+    for (const screen of visible) {
+      const key = screen.module || 'Shared'
+      groups.set(key, [...(groups.get(key) ?? []), screen])
+    }
+    return [...groups.entries()]
+  }, [catalogQuery, list])
   const liveOrders = spec.id === 'E7-US3-UI1'
   const shellClass = ['shell', collapsed ? 'collapsed' : '', drawerOpen ? 'drawer-open' : '', liveOrders ? 'live-orders' : ''].filter(Boolean).join(' ')
   return (
@@ -235,6 +247,29 @@ export function ScreenApp({ role, homeId }: { role: 'vendor' | 'admin'; homeId: 
           <ScreenBody spec={spec} role={actor} onOpen={choose} devTools={devTools} onDevToggle={() => setDevTools((value) => !value)} />
         </main>
       </div>
+      {devTools && <button className="ghost catalog-toggle" type="button" onClick={() => setCatalogOpen(true)}>Screen list</button>}
+      {catalogOpen && (
+        <div className="screen-catalog" role="dialog" aria-label="Screen list">
+          <div className="catalog-head">
+            <strong>Screen list</strong>
+            <button className="ghost" type="button" onClick={() => setCatalogOpen(false)}>Close</button>
+          </div>
+          <label>Find a screen
+            <input value={catalogQuery} onChange={(event) => setCatalogQuery(event.target.value)} />
+          </label>
+          {catalogGroups.map(([module, items]) => (
+            <section key={module}>
+              <h2>{module}</h2>
+              {items.map((item) => (
+                <button key={item.id} className="catalog-item" type="button" aria-current={item.id === spec.id ? 'page' : undefined} onClick={() => { choose(item.id); setCatalogOpen(false) }}>
+                  {item.title}
+                </button>
+              ))}
+            </section>
+          ))}
+          {catalogGroups.length === 0 && <p>No screens match.</p>}
+        </div>
+      )}
     </div>
   )
 }

@@ -51,6 +51,9 @@ export function freshState() {
     audit: [],
     alerts: [],
     finance: { revenue: 0, commission: 0, expenses: 1200 },
+    movements: [],
+    expenseLines: [{ id: 'exp-start', category: 'Starting costs', amount: 1200, date: '2026-12-01' }],
+    payments: [],
     nextOrder: 1042,
     demo: true,
   }
@@ -155,6 +158,7 @@ function visibleOrders(user) {
 }
 
 function publicState(user) {
+  ensureBooks()
   const role = user?.role
   const hideRecipes = !user || role === 'vendor_staff' || role === 'customer' || role === 'rider'
   return {
@@ -170,6 +174,9 @@ function publicState(user) {
     complaints: state.complaints,
     buffers: state.buffers,
     finance: !user || role === 'vendor_staff' || role === 'customer' || role === 'rider' ? null : state.finance,
+    movements: !user || role === 'vendor_staff' || role === 'customer' || role === 'rider' ? [] : (state.movements || []),
+    expenseLines: !user || role === 'vendor_staff' || role === 'customer' || role === 'rider' ? null : (state.expenseLines || []),
+    payments: !user || role === 'vendor_staff' || role === 'customer' || role === 'rider' ? null : (state.payments || []),
     riders: state.users.filter((user) => user.role === 'rider').map((user) => ({ name: user.name, vehicle: user.vehicle, approved: user.approved })),
     offers: state.offers || [],
     alerts: role === 'rider' ? (state.alerts || []).filter((alert) => alert.riderId === user.id && alert.status === 'open') : [],
@@ -205,6 +212,153 @@ function readBody(req) {
       try { resolve(JSON.parse(raw)) } catch (err) { reject(err) }
     })
   })
+}
+
+const OWNER_BOOKS = new Set([
+  'E8-US1-UI1', 'E8-US1-UI2', 'E8-US2-UI1', 'E8-US4-UI1',
+  'E9-US1-UI4', 'E9-US1-UI5',
+  'E10-US1-UI2', 'E10-US1-UI3', 'E10-US2-UI1', 'E10-US3-UI2', 'E10-US4-UI1', 'E10-US4-UI2',
+  'E12-US1-UI1', 'E12-US1-UI2', 'E12-US1-UI3', 'E12-US1-UI4', 'E12-US2-UI1', 'E12-US3-UI1',
+])
+
+function ensureBooks() {
+  if (!Array.isArray(state.movements)) state.movements = []
+  if (!Array.isArray(state.payments)) state.payments = []
+  if (!Array.isArray(state.expenseLines)) {
+    state.expenseLines = [{ id: 'exp-start', category: 'Starting costs', amount: Number(state.finance?.expenses || 0), date: '2026-12-01' }]
+  }
+}
+
+function stockByName(value) {
+  const key = String(value || '').trim().toLowerCase()
+  return state.stock.find((item) => item.id === key || item.name.toLowerCase() === key)
+}
+
+function asNumber(value) {
+  if (value == null || String(value).trim() === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : NaN
+}
+
+function applyBooks(id, fields, user) {
+  ensureBooks()
+  if (id === 'E8-US1-UI2') {
+    const next = []
+    for (const ingredientId of ['flour', 'cream', 'eggs']) {
+      const quantity = asNumber(fields[ingredientId])
+      const item = state.stock.find((row) => row.id === ingredientId)
+      if (!item || quantity == null || Number.isNaN(quantity) || quantity < 0) {
+        return { status: 400, error: 'Enter a quantity for flour, cream, and eggs.' }
+      }
+      next.push({ ingredientId, quantity, unit: item.unit })
+    }
+    state.recipes.cake = next
+    return null
+  }
+  if (id === 'E9-US1-UI2') {
+    const quantity = asNumber(fields.quantity)
+    const reorderAt = asNumber(fields.reorderAt)
+    const name = String(fields.name || '').trim()
+    const unit = String(fields.unit || '').trim()
+    if (!name || !unit || quantity == null || Number.isNaN(quantity) || quantity < 0) {
+      return { status: 400, error: 'Enter a name, a unit, and a quantity.' }
+    }
+    const ingredientId = name.toLowerCase().replace(/\s+/g, '-')
+    if (state.stock.some((item) => item.id === ingredientId)) return { status: 409, error: 'That ingredient is already in stock.' }
+    state.stock.push({ id: ingredientId, name, unit, quantity, reorderAt: reorderAt == null || Number.isNaN(reorderAt) ? 0 : reorderAt, storage: 'Dry' })
+    return null
+  }
+  if (id === 'E9-US1-UI3') {
+    const item = stockByName(fields.ingredient)
+    const quantity = asNumber(fields.quantity)
+    if (!item || quantity == null || Number.isNaN(quantity) || quantity <= 0) return { status: 400, error: 'Choose an ingredient and a purchase quantity.' }
+    item.quantity = +(item.quantity + quantity).toFixed(2)
+    state.movements.push({ id: `mv-${state.movements.length + 1}`, type: 'intake', ingredientId: item.id, quantity, reason: 'Purchase', at: new Date().toISOString(), actor: user.name })
+    return null
+  }
+  if (id === 'E9-US3-UI1') {
+    const item = stockByName(fields.ingredient)
+    const quantity = asNumber(fields.quantity)
+    const reason = String(fields.reason || '').trim()
+    if (!item || quantity == null || Number.isNaN(quantity) || quantity <= 0 || !reason) return { status: 400, error: 'Enter an ingredient, a quantity, and a reason.' }
+    if (quantity > Number(item.quantity)) return { status: 400, error: 'That quantity is more than what is on hand.' }
+    item.quantity = +(item.quantity - quantity).toFixed(2)
+    state.movements.push({ id: `mv-${state.movements.length + 1}`, type: 'wastage', ingredientId: item.id, quantity, reason, at: new Date().toISOString(), actor: user.name })
+    return null
+  }
+  if (id === 'E9-US1-UI4' || id === 'E9-US1-UI5') {
+    const item = stockByName(fields.ingredient)
+    const quantity = asNumber(fields.quantity)
+    if (!item || quantity == null || Number.isNaN(quantity) || quantity < 0) return { status: 400, error: 'That ingredient is not in stock.' }
+    const recipe = state.recipes.cake || []
+    const existing = recipe.find((part) => part.ingredientId === item.id)
+    if (existing) existing.quantity = quantity
+    else recipe.push({ ingredientId: item.id, quantity, unit: item.unit })
+    state.recipes.cake = recipe
+    return null
+  }
+  if (id === 'E10-US2-UI1') {
+    const invoice = state.invoices.find((row) => row.id === String(fields.invoice || '').trim())
+    const amount = asNumber(fields.amount)
+    const method = String(fields.method || '').trim()
+    const reference = String(fields.reference || '').trim()
+    if (!invoice || amount == null || Number.isNaN(amount) || amount <= 0 || !method || !reference) return { status: 400, error: 'Choose an invoice, a method, an amount, and a reference.' }
+    if ((state.payments || []).some((payment) => payment.reference === reference)) return null
+    state.payments.push({ id: `pay-${state.payments.length + 1}`, invoiceId: invoice.id, amount, method, reference, kind: 'payment', at: new Date().toISOString() })
+    return null
+  }
+  if (id === 'E10-US3-UI2') {
+    const invoice = state.invoices.find((row) => row.id === String(fields.invoice || '').trim())
+    const amount = asNumber(fields.amount)
+    if (!invoice || amount == null || Number.isNaN(amount) || amount <= 0) return { status: 400, error: 'Choose an invoice and a refund amount.' }
+    state.payments.push({ id: `pay-${state.payments.length + 1}`, invoiceId: invoice.id, amount, method: 'Refund', reference: `refund-${state.payments.length + 1}`, kind: 'refund', at: new Date().toISOString() })
+    invoice.refund = 'Refund recorded'
+    return null
+  }
+  if (id === 'E10-US4-UI1') {
+    const invoice = state.invoices.find((row) => row.id === String(fields.invoice || '').trim())
+    const amount = asNumber(fields.amount)
+    if (!invoice || amount == null || Number.isNaN(amount) || amount < 0) return { status: 400, error: 'Choose a cash invoice and the amount collected.' }
+    if (amount === Number(invoice.total) && String(invoice.status).includes('COD')) invoice.status = 'Reconciled – COD'
+    else invoice.difference = +(amount - Number(invoice.total)).toFixed(2)
+    return null
+  }
+  if (id === 'E10-US4-UI2') {
+    const invoice = state.invoices.find((row) => row.id === String(fields.invoice || '').trim())
+    const note = String(fields.note || '').trim()
+    if (!invoice || !note) return { status: 400, error: 'Choose an invoice and write the note.' }
+    invoice.flag = note
+    return null
+  }
+  if (id === 'E11-US1-UI2') {
+    const name = String(fields.name || '').trim()
+    const detail = String(fields.detail || '').trim()
+    if (!name || !detail) return { status: 400, error: 'Enter the offer name and what it does.' }
+    state.offers.push({ id: `offer-${state.offers.length + 1}`, name, status: 'Active', detail, uses: 0 })
+    return null
+  }
+  if (id === 'E11-US2-UI1') {
+    const name = String(fields.name || '').trim()
+    const labels = String(fields.items || '').split(',').map((part) => part.trim().toLowerCase()).filter(Boolean)
+    const price = asNumber(fields.price)
+    if (!name || !labels.length || price == null || Number.isNaN(price) || price < 0) return { status: 400, error: 'Enter a name, the items, and a bundle price.' }
+    const matched = labels.map((label) => state.menu.find((item) => item.name.toLowerCase() === label))
+    if (matched.some((item) => !item)) return { status: 400, error: 'That item is not on the menu.' }
+    if (matched.some((item) => item.available === false)) return { status: 409, error: 'That combo is not offered because an item is sold out.' }
+    state.offers.push({ id: `combo-${state.offers.length + 1}`, name, status: 'Active', detail: `Combo Rs ${price}`, uses: 0, items: matched.map((item) => item.id) })
+    return null
+  }
+  if (id === 'E12-US1-UI4') {
+    const amount = asNumber(fields.amount)
+    const category = String(fields.category || '').trim()
+    const date = String(fields.date || '').trim()
+    if (!category || !date || amount == null || Number.isNaN(amount)) return { status: 400, error: 'Enter a category, an amount, and a date.' }
+    if (amount < 0) return { status: 400, error: 'An expense cannot be negative.' }
+    state.expenseLines.push({ id: `exp-${state.expenseLines.length + 1}`, category, amount, date })
+    state.finance.expenses = +state.expenseLines.reduce((sum, line) => sum + Number(line.amount), 0).toFixed(2)
+    return null
+  }
+  return null
 }
 
 export function handle(req, res, body) {
@@ -378,9 +532,11 @@ export function handle(req, res, body) {
   const submit = url.pathname.match(/^\/v1\/screens\/([^/]+)\/submit$/)
   if (submit && req.method === 'POST') {
     const id = decodeURIComponent(submit[1])
-    const ownerOnly = /finance|recipe|nutrition|bom|profit/i.test(id + JSON.stringify(body))
+    const ownerOnly = /finance|recipe|nutrition|bom|profit/i.test(id + JSON.stringify(body)) || OWNER_BOOKS.has(id)
     if (!user) return json(res, 401, { error: 'Sign in before saving.' })
     if (user.role === 'vendor_staff' && ownerOnly) return json(res, 403, { error: 'You do not have access to this page.' })
+    const rejected = applyBooks(id, body.fields || {}, user)
+    if (rejected) return json(res, rejected.status, { error: rejected.error })
     state.submissions[id] = { ...body.fields, savedAt: new Date().toISOString() }
     state.audit.push({ at: state.submissions[id].savedAt, actor: user.role, action: `Saved ${id}`, screen: id })
     persist()

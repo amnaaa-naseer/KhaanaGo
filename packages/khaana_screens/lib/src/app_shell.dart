@@ -43,7 +43,10 @@ class _KhaanaAppState extends State<KhaanaApp> {
   @override
   void initState() {
     super.initState();
-    _stack.add(widget.homeId);
+    final requested = Uri.base.queryParameters['screen'];
+    final opening = requested != null && kScreenCatalog.any((item) => item.id == requested) ? requested : widget.homeId;
+    _id = opening;
+    _stack.add(opening);
     _session.addListener(_onSession);
     _ensurePoll();
   }

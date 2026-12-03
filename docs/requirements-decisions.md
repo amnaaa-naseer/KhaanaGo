@@ -160,7 +160,7 @@ Flutter compatibility below is taken from the Flutter 3.47 supported-platforms p
 | | |
 | --- | --- |
 | Kind | Source process rule, still open screen by screen |
-| Source | Screen-register guide and the `Mapping review` column: candidate tests are copied at story level and each one must be reviewed. Section 2.5 marks every UI cell `Pending – Section 2.4`. The inventory says API authorization, atomic holds, hashing, immutable logs, timing, external services, and device performance cannot be proved by a mockup. |
+| Source | Screen-register guide and the `Mapping review` column: candidate tests are copied at story level. Section 2.5 now lists those interface IDs. The inventory says API authorization, atomic holds, hashing, immutable logs, timing, external services, and device performance cannot be proved by a mockup. |
 | Prototype rule | Review each test against one screen state or mark it as a backend, security, or integration test. GUI-visible examples include validation messages, slot badges, the hold-expired dialog, and the fragile-item delivery choice. Backend examples include password hashing, the atomic slot lock, audit immutability, and payment-gateway settlement. |
 | GUI impact | A screenshot may be evidence for a visible state. It must not be cited as proof of a backend rule. Leave register statuses unchanged until a screen exists and a test has been reviewed. |
 | Confirmation | Yes, as an ongoing review. It does not block drawing the first screens. |
@@ -169,11 +169,11 @@ Flutter compatibility below is taken from the Flutter 3.47 supported-platforms p
 
 | | |
 | --- | --- |
-| Kind | Unresolved documentation gap |
-| Source | Chapter 2, Section 2.4 is a placeholder: wireframes will be inserted later. Section 2.5 therefore leaves the UI column pending. The design system text-field note says “Field limits are listed in Chapter 2, Section 2.4.2.” That subsection does not exist. This decision log does not invent it. |
-| Prototype rule | Build from the screen register, the screen inventory, and `KhaanaGo Design System.html`. Field limits used by the prototype are the provisional values in `config/prototype-assumptions.json`, not a fictional Section 2.4.2. |
-| GUI impact | No screen is blocked. When Section 2.4 is written, replace the design-system pointer to Section 2.4.2 and fill the traceability UI column with the real IDs. |
-| Confirmation | Yes. Flag the design-system reference for review. Do not add a Section 2.4.2 as part of GUI work. |
+| Kind | Written on 2 December 2026 from the screen register and the design system |
+| Source | Chapter 2, Section 2.4 now describes the 189 interfaces. Section 2.4.2 records field limits. Where an acceptance criterion required a boundary but did not state the number, the table labels that number as an interface parameter, not as a new acceptance criterion. The waiting-fee rate per minute is still open. |
+| Prototype rule | Screens keep reading `config/prototype-assumptions.json`. Those values now match Section 2.4.2. |
+| GUI impact | Section 2.5 names the interface IDs. A filled UI cell is coverage, not a passed test. |
+| Confirmation | The interface parameters in Section 2.4.2 still need supervisor confirmation before they are treated as acceptance criteria. |
 
 ## Brand assets
 

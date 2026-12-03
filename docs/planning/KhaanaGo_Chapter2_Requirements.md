@@ -5,7 +5,7 @@ IDs are copied as written: epic `E1`–`E22`, story `E1-US1` style, acceptance c
 
 This file keeps the requirements that screens have to satisfy: every epic, every user story, and every acceptance criterion. Section 2.3 is included as a test-case index (ID, description, expected result). Full inputs and consolidated scenario text stay in the Word document and in the workbook sheet `Test scenarios`.
 
-Section 2.4 (User Interface Design) in the Word document is a placeholder. It says wireframes will be inserted later, and Section 2.5 marks every UI cell as `Pending – Section 2.4`. The screen inventory and screen register are the current UI mapping.
+Section 2.4 of `docs/KhaanaGo_Chapter2.docx` now specifies all 189 interfaces, and Section 2.5 names those interface IDs on every test-case row. This extract still holds the epic, story, acceptance-criterion and test-case text. It does not repeat the interface write-up.
 
 ## 2.1 Epics
 

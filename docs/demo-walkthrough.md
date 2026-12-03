@@ -45,7 +45,7 @@ On the customer app and the rider app, long-press the screen title until the men
 
 On the vendor portal and the admin portal, long-press the page title for about a second. On Live Orders, long-press the heading **Live kitchen board**. A **Screen list** button appears at the top right. Press it, search by the screen title, and press the title. The left sidebar stays the short path for the main modules. Design IDs are not shown.
 
-A catalog screen shows its title and the fields named for that screen. **Save** shows **Saved.** It does not move the order, change stock, or change a commission rule.
+A catalog screen shows its title and the fields named for that screen. **Save** shows **Saved.** It does not move the Flow 1 order or a commission rule. Stock intake, wastage, the recipe quantities, a new expense, a recorded payment, and a new offer do change the books. Those steps are in Flow 7.
 
 ## Order of the demo
 
@@ -155,7 +155,7 @@ Expected: the customer headline becomes **Delivered**, and **Delivered** is high
 2. Read the **Revenue** tile, then press **Finance**.
 3. On the customer app, press **Orders**.
 
-Expected: if this is the first delivered order, **Revenue** reads **Rs 2,030**. **Finance** opens **Finance dashboard** and shows the order count and the kitchen pace (**Busy** or **Full**). It does not list invoice rows. The delivered cash order is still recorded as **INV-** plus the order number, status **Pending – COD**, total **Rs 2,030**. The customer **Orders** tab lists the same order as **Delivered**.
+Expected: if this is the first delivered order, **Revenue** reads **Rs 2,030**. **Finance** opens **Finance dashboard** and shows **Revenue Rs 2,030**, **Commission Rs 278**, **Expenses Rs 1,200**, and **Left Rs 552**. It does not list invoice rows. The delivered cash order is still recorded as **INV-** plus the order number, status **Pending – COD**, total **Rs 2,030**. The customer **Orders** tab lists the same order as **Delivered**.
 
 ### 13. Admin view
 
@@ -483,7 +483,7 @@ Expected: the order is not confirmed. Turn the switch off before any later order
 
 ## Flow 7. Every remaining interface
 
-Do this signed in as the owner, the customer, or the admin, as named. Open each title from the screen list for that app. The heading must match the title. The save button reads **Save** plus that title, for example **Save Recipe list**. Press it only where a step says to. **Saved.** does not move the Flow 1 order, change stock, add an expense, or change a commission rule. Several finance titles share one summary: revenue, commission, expenses, and the invoice table. Say what the fields add. A title that is only fields is still the specified screen.
+Do this signed in as the owner, the customer, or the admin, as named. Open each title from the screen list for that app. The heading must match the title. The save button reads **Save** plus that title, for example **Save Recipe list**. Press it only where a step says to. **Saved.** does not move the Flow 1 order or a commission rule. The book screens below do change stock, the recipe, an expense, a payment, or an offer. Several finance titles share one summary: revenue, commission, expenses, and the invoice table. A title that is only fields is still the specified screen.
 
 ### E1. Accounts, staff, and owner-only data
 
@@ -550,10 +550,10 @@ Open these as the owner, in this order. Then say the matching customer evidence 
 
 | Title | What you check |
 | --- | --- |
-| Recipe list | The heading and the fields for the recipes the owner can open. There is no second recipe table here. The cake quantities are on **Inventory (BOM/MRP)** in Flow 2. Staff who open this title see **You do not have access to this page.** |
-| Recipe editor | Fields for ingredients and quantities. Those quantities are the bill of materials already shown under Inventory. |
-| Nutrition and allergen review | Fields for calories and allergens computed from the recipe. The customer-facing badge is **Allergens: Milk, egg, gluten** on the cake. The badge is hidden when a dish has no nutrition data. |
-| Recipe change impact | Fields for the rule that changing the recipe updates the bill of materials and the nutrition badge together. |
+| Recipe list | The cake recipe: flour, cream, and eggs, with the quantity per cake. Staff who open this title see **You do not have access to this page.** |
+| Recipe editor | The same three quantities. Change one, press **Save Recipe editor**, and the recipe list and the planner’s “enough for N cakes” use the new quantity. A blank quantity is rejected. |
+| Nutrition and allergen review | **Allergens: Milk, egg, gluten** and **420 kcal** when the cake recipe exists. If the recipe is missing, the page says there is no nutrition badge. |
+| Recipe change impact | Each ingredient, the quantity per cake, and how many cakes that quantity can still make. |
 
 ### E9. Stock, wastage, and the material plan
 
@@ -562,14 +562,14 @@ The material requirements planner in Flow 2 is the summary. Open the rest as the
 | Title | What you check |
 | --- | --- |
 | Stock list | The ingredient table: flour, cream, and eggs, with on-hand quantities. After the delivered cake, cream is still under 3 L. |
-| Add or edit ingredient | Fields for name, unit, on-hand quantity, and reorder level. |
-| Stock intake | Fields for a delivery of stock. **Save Stock intake** does not increase on-hand. A stock delivery is not a customer order. |
-| Dish BOM | Fields for one dish's ingredients. The cake numbers, flour 0.4 kg, cream 0.2 L, and eggs 3 pcs, are on the Inventory page in Flow 2. |
-| Bulk BOM entry | Fields for several dishes entered together. A row that does not match an ingredient is the rejection this page is for. |
+| Add or edit ingredient | Name, unit, quantity, and reorder level. **Save Add or edit ingredient** adds that row to the stock table. A missing name or quantity is rejected. |
+| Stock intake | Choose an ingredient and a purchase quantity. **Save Stock intake** increases on-hand. A stock delivery is not a customer order. |
+| Dish BOM | Choose an ingredient and a quantity per cake. **Save Dish BOM** updates that line of the cake recipe. An ingredient that is not in stock is rejected. |
+| Bulk BOM entry | The same save for one ingredient line. An ingredient that is not in stock is rejected. |
 | Low-stock alerts | The same ingredient table. Cream is the row at or below the reorder of 3 L. |
 | Notification panel | Fields for the same low-stock notice in the vendor's notification list. |
-| Log wastage | Fields for a quantity wasted and a reason. **Save Log wastage** does not reduce on-hand. |
-| Variance report | Fields for expected use against what was logged. The page does not by itself prove a stock ledger. |
+| Log wastage | Ingredient, quantity, and a reason. **Save Log wastage** reduces on-hand and keeps the loss. A quantity above what is on hand is rejected and the stock stays as it was. |
+| Variance report | For each ingredient: what the delivered cakes should have used, intake, wastage, and what is left. |
 
 ### E10. Invoices, payments, refunds, and cash
 
@@ -578,11 +578,11 @@ The customer **Orders** tab and the owner revenue tile are in Flow 1. Open the b
 | Title | What you check |
 | --- | --- |
 | Invoice list | After the delivered cake this page shows **Revenue Rs 2,030**, **Commission Rs 278**, **Expenses Rs 1,200**, and one invoice: **INV-** plus the order number, **Pending – COD**, **Rs 2,030**. Expenses of Rs 1,200 are the starting demo total, not a cost of this cake. |
-| Invoice detail | The same summary. The fields under it name the lines, the delivery charge, and the total. |
-| Payments | The same summary. The fields name the method and the reference. **Save Payments** does not record a new payment. |
-| Refunds | The same summary. The field is the refund status. **Save Refunds** does not mark the order refunded. |
-| COD reconciliation | The same summary. The field is cash collected against the invoice. |
-| Flag discrepancy | A note to the administrator. This page does not repeat the invoice table. The order is not marked paid. |
+| Invoice detail | The same summary, plus the cake line, **Food**, **Delivery**, and the total. Cash stays **Pending – COD** until it is reconciled. |
+| Payments | Choose the invoice, an amount, a method, and a reference. **Save Payments** records that payment. The same reference again does not change the total. Cash stays **Pending – COD** until it is reconciled. |
+| Refunds | Choose the invoice and an amount. **Save Refunds** records the refund. It does not mark the order paid. |
+| COD reconciliation | Enter the cash collected. The matching amount changes the invoice to **Reconciled – COD**. A different amount leaves it unpaid and shows the difference. |
+| Flag discrepancy | A note to the administrator. The invoice is not marked paid. |
 
 The rider screen **Collect cash** is in Flow 4. It is the same cash, seen by the rider.
 
@@ -592,21 +592,21 @@ The offers list in Flow 2 shows **Weekday cake**, **Active**, **10% off before 5
 
 | Title | What you check |
 | --- | --- |
-| Create or edit offer | A discount, a voucher, or a time window. An offer outside its window does not change the total. The customer sees that refusal on **Voucher and offers sheet**. |
-| Combo builder | Items that must be available together. If one item is sold out, the combo is not offered. |
-| Offer performance | How many times the offer was used and the discount given. The starting demo has the weekday cake offer and no redemption count to invent. |
+| Create or edit offer | Name and what it does. **Save Create or edit offer** adds it to the offers list. An offer outside its window does not change the customer total. The customer sees that refusal on **Voucher and offers sheet**. |
+| Combo builder | Name, items separated by commas, and a bundle price. **Walnut brownie** is sold out, so a combo that includes it is rejected and is not offered. |
+| Offer performance | Each offer and how many times it was used. The weekday cake offer starts at **used 0 times**. Zero is not an error. |
 
 ### E12. Finance beyond the dashboard
 
-The finance dashboard in Flow 2 shows the order count and the kitchen pace. It does not list invoice rows. Open the rest as the owner. A staff member who opens any of these sees **You do not have access to this page.**
+The finance dashboard shows **Revenue**, **Commission**, **Expenses**, and **Left**. It does not list invoice rows. Open the rest as the owner. A staff member who opens any of these sees **You do not have access to this page.**
 
 | Title | What you check |
 | --- | --- |
 | Commission and payouts | The same tiles as **Invoice list**. Commission on the cake food amount is **Rs 278**. The field under the tiles is deductions per order. |
 | Expenses | The expenses tile is **Rs 1,200**. The fields are category and date. |
-| Add expense | Fields for category, amount, and date. A negative amount is the rejection this page is for. **Save Add expense** does not change the Rs 1,200 tile. |
-| Net profit and dish margins | The same tiles. The fields are revenue minus commission and costs, and a margin per dish. A missing recipe cost is not turned into a made-up profit. |
-| Export report | Fields for the period and the contents. **Save Export report** does not download a file and does not change the figures. |
+| Add expense | The starting line is **Starting costs: Rs 1,200**. Enter a category, an amount, and a date. **Save Add expense** adds the line and the expenses total increases by that amount. A negative amount is rejected and the total stays as it was. |
+| Net profit and dish margins | The same tiles. The cake line says the margin is unavailable, because the recipe has quantities and no ingredient cost. |
+| Export report | Press **Download report**. The file has the same revenue, commission, expenses, and left figures. The download does not change them. |
 
 ### E14 and E15. Fleet choice and the vendor tariff
 

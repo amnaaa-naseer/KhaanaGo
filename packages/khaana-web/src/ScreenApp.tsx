@@ -386,7 +386,18 @@ type DemoState = {
   recipes?: Record<string, Array<Record<string, any>>> | null
   offers?: Array<Record<string, any>>
   team?: Array<Record<string, any>>
+  movements?: Array<Record<string, any>>
+  expenseLines?: Array<Record<string, any>> | null
+  payments?: Array<Record<string, any>> | null
 }
+
+const BOOK_SCREENS = new Set([
+  'E8-US1-UI1', 'E8-US1-UI2', 'E8-US2-UI1', 'E8-US4-UI1',
+  'E9-US1-UI2', 'E9-US1-UI3', 'E9-US1-UI4', 'E9-US1-UI5', 'E9-US3-UI1', 'E9-US3-UI2',
+  'E10-US1-UI3', 'E10-US2-UI1', 'E10-US3-UI2', 'E10-US4-UI1', 'E10-US4-UI2',
+  'E11-US1-UI2', 'E11-US2-UI1', 'E11-US3-UI1',
+  'E12-US1-UI1', 'E12-US1-UI4', 'E12-US2-UI1', 'E12-US3-UI1',
+])
 
 function money(value: number) {
   return `Rs ${Math.round(value).toLocaleString('en-PK')}`
@@ -450,9 +461,10 @@ export function ScreenBody({ spec, role, onOpen, devTools = false, onDevToggle }
     return () => { stop = true; window.clearInterval(timer) }
   }, [role, spec.id])
 
-  async function save() {
+  async function save(body = fields) {
     try {
-      await api(`/v1/screens/${spec.id}/submit`, { method: 'POST', role, body: { fields } })
+      await api(`/v1/screens/${spec.id}/submit`, { method: 'POST', role, body: { fields: body } })
+      if (BOOK_SCREENS.has(spec.id)) setData(await api('/v1/state', { role }))
       setNotice('Saved.')
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Save failed')
@@ -534,9 +546,10 @@ export function ScreenBody({ spec, role, onOpen, devTools = false, onDevToggle }
       {spec.id === 'E11-US1-UI1' && <OffersPanel data={data} />}
       {spec.id === 'E1-US4-UI1' && <TeamPanel data={data} />}
       {spec.id === 'E2-US1-UI1' && <SettingsPanel data={data} />}
-      {spec.family === 'dashboard' && spec.id !== 'E20-US4-UI1' && <p>Orders {orders.length}. Kitchen {paceOf(Number(data?.capacity?.intakePercent ?? 0)).label}.</p>}
-      {spec.family === 'list' && <RecordTable spec={spec} data={data} />}
-      {spec.clauses.map((clause) => {
+      {spec.family === 'dashboard' && spec.id !== 'E20-US4-UI1' && spec.id !== 'E12-US1-UI1' && <p>Orders {orders.length}. Kitchen {paceOf(Number(data?.capacity?.intakePercent ?? 0)).label}.</p>}
+      {spec.family === 'list' && !BOOK_SCREENS.has(spec.id) && <RecordTable spec={spec} data={data} />}
+      {BOOK_SCREENS.has(spec.id) && <BooksPanel spec={spec} data={data} onSave={save} />}
+      {!BOOK_SCREENS.has(spec.id) && spec.clauses.map((clause) => {
         const label = plainLabel(clause)
         if (!label) return null
         return (
@@ -545,7 +558,7 @@ export function ScreenBody({ spec, role, onOpen, devTools = false, onDevToggle }
           </label>
         )
       })}
-      <Button onClick={save}>Save {spec.title}</Button>
+      {!BOOK_SCREENS.has(spec.id) && <Button onClick={() => save()}>Save {spec.title}</Button>}
       <Button variant="ghost" onClick={() => onOpen(role === 'admin' ? 'E20-US4-UI1' : role === 'vendor_staff' ? 'E1-US3-UI6' : 'E1-US3-UI5')}>Back to workspace</Button>
     </section>
   )
@@ -753,6 +766,190 @@ function SettingsPanel({ data }: { data: DemoState | null }) {
       <p>{vendor.open ? 'Open for orders' : `Closed${vendor.opensAt ? ` · opens ${vendor.opensAt}` : ''}`}</p>
     </section>
   )
+}
+
+function BooksPanel({ spec, data, onSave }: { spec: ScreenSpec; data: DemoState | null; onSave: (fields: Record<string, string>) => void }) {
+  const [form, setForm] = useState<Record<string, string>>({})
+  const stock = data?.stock ?? []
+  const cake = data?.recipes?.cake ?? []
+  const menuCake = (data?.menu ?? []).find((item) => item.id === 'cake')
+  const invoice = (data?.invoices ?? [])[0]
+  const order = (data?.orders ?? []).find((row) => row.id === invoice?.orderId)
+  const set = (key: string, value: string) => setForm((current) => ({ ...current, [key]: value }))
+  useEffect(() => {
+    if (spec.id !== 'E8-US1-UI2' || form.flour || form.cream || form.eggs) return
+    const next: Record<string, string> = {}
+    for (const part of cake) next[String(part.ingredientId)] = String(part.quantity)
+    if (next.flour && next.cream && next.eggs) setForm(next)
+  }, [cake, form.cream, form.eggs, form.flour, spec.id])
+
+  const recipeRows = cake.map((part) => {
+    const item = stock.find((row) => row.id === part.ingredientId)
+    const onHand = Number(item?.quantity ?? 0)
+    const batches = Number(part.quantity) ? Math.floor(onHand / Number(part.quantity)) : 0
+    return { name: item?.name || part.ingredientId, quantity: part.quantity, unit: part.unit, batches }
+  })
+  const used: Record<string, number> = {}
+  for (const row of data?.orders ?? []) {
+    if (row.status !== 'delivered') continue
+    for (const line of row.lines ?? []) {
+      if (line.id !== 'cake') continue
+      for (const part of cake) used[part.ingredientId] = (used[part.ingredientId] || 0) + Number(part.quantity) * Number(line.qty || 1)
+    }
+  }
+  const finance = data?.finance
+  const left = Number(finance?.revenue ?? 0) - Number(finance?.commission ?? 0) - Number(finance?.expenses ?? 0)
+
+  return (
+    <>
+      {spec.id === 'E8-US1-UI1' && (
+        <section className="panel">
+          {recipeRows.length === 0 ? <EmptyState>No recipe is available for this account.</EmptyState> : (
+            <table>
+              <thead><tr><th>Cake ingredient</th><th className="num">Per cake</th></tr></thead>
+              <tbody>{recipeRows.map((part) => <tr key={part.name}><td>{part.name}</td><td className="num">{part.quantity} {part.unit}</td></tr>)}</tbody>
+            </table>
+          )}
+        </section>
+      )}
+      {spec.id === 'E8-US1-UI2' && (
+        <>
+          {['flour', 'cream', 'eggs'].map((id) => (
+            <label key={id}>{stock.find((item) => item.id === id)?.name || id}
+              <input aria-label={id} value={form[id] ?? ''} onChange={(event) => set(id, event.target.value)} />
+            </label>
+          ))}
+        </>
+      )}
+      {spec.id === 'E8-US2-UI1' && (
+        <section className="panel">
+          {cake.length === 0 || !menuCake?.allergens ? <p>No nutrition badge. This dish has no recipe data.</p> : <p>Allergens: {menuCake.allergens}. {menuCake.kcal} kcal per serving.</p>}
+        </section>
+      )}
+      {spec.id === 'E8-US4-UI1' && (
+        <section className="panel">
+          {recipeRows.map((part) => <p key={part.name}>{part.name}: {part.quantity} {part.unit} per cake, enough for {part.batches} cakes.</p>)}
+        </section>
+      )}
+      {spec.id === 'E9-US1-UI2' && (
+        <>
+          <label>Name<input aria-label="Name" value={form.name ?? ''} onChange={(event) => set('name', event.target.value)} /></label>
+          <label>Unit<input aria-label="Unit" value={form.unit ?? ''} onChange={(event) => set('unit', event.target.value)} /></label>
+          <label>Quantity<input aria-label="Quantity" value={form.quantity ?? ''} onChange={(event) => set('quantity', event.target.value)} /></label>
+          <label>Reorder level<input aria-label="Reorder level" value={form.reorderAt ?? ''} onChange={(event) => set('reorderAt', event.target.value)} /></label>
+        </>
+      )}
+      {(spec.id === 'E9-US1-UI3' || spec.id === 'E9-US3-UI1' || spec.id === 'E9-US1-UI4' || spec.id === 'E9-US1-UI5') && (
+        <>
+          <label>Ingredient
+            <select aria-label="Ingredient" value={form.ingredient ?? ''} onChange={(event) => set('ingredient', event.target.value)}>
+              <option value="">Choose</option>
+              {stock.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+          <label>Quantity<input aria-label="Quantity" value={form.quantity ?? ''} onChange={(event) => set('quantity', event.target.value)} /></label>
+          {spec.id === 'E9-US3-UI1' && <label>Reason<input aria-label="Reason" value={form.reason ?? ''} onChange={(event) => set('reason', event.target.value)} /></label>}
+        </>
+      )}
+      {spec.id === 'E9-US3-UI2' && (
+        <section className="panel">
+          <table>
+            <thead><tr><th>Ingredient</th><th className="num">Expected</th><th className="num">Intake</th><th className="num">Wastage</th><th className="num">On hand</th></tr></thead>
+            <tbody>
+              {stock.map((item) => {
+                const intake = (data?.movements ?? []).filter((row) => row.type === 'intake' && row.ingredientId === item.id).reduce((sum, row) => sum + Number(row.quantity), 0)
+                const wasted = (data?.movements ?? []).filter((row) => row.type === 'wastage' && row.ingredientId === item.id).reduce((sum, row) => sum + Number(row.quantity), 0)
+                return <tr key={item.id}><td>{item.name}</td><td className="num">{used[item.id] || 0}</td><td className="num">{intake}</td><td className="num">{wasted}</td><td className="num">{item.quantity}</td></tr>
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
+      {spec.id === 'E10-US1-UI3' && (
+        <section className="panel">
+          {!invoice ? <EmptyState>No invoices yet. A delivered order creates one.</EmptyState> : (
+            <>
+              <p>{invoice.id} · {invoice.status}</p>
+              {(order?.lines ?? []).map((line: any) => <p key={line.id}>{line.qty} × {line.name}</p>)}
+              <p>Food {money(Number(order?.food || 0))}</p>
+              <p>Delivery {money(Number(order?.deliveryFee || 0))}</p>
+              <p>Total {money(Number(invoice.total || 0))}</p>
+              {invoice.refund && <p>{invoice.refund}</p>}
+              {invoice.flag && <p>Flagged: {invoice.flag}</p>}
+            </>
+          )}
+        </section>
+      )}
+      {(spec.id === 'E10-US2-UI1' || spec.id === 'E10-US3-UI2' || spec.id === 'E10-US4-UI1' || spec.id === 'E10-US4-UI2') && (
+        <>
+          <label>Invoice
+            <select aria-label="Invoice" value={form.invoice ?? ''} onChange={(event) => set('invoice', event.target.value)}>
+              <option value="">Choose</option>
+              {(data?.invoices ?? []).map((row) => <option key={row.id} value={row.id}>{row.id}</option>)}
+            </select>
+          </label>
+          {spec.id !== 'E10-US4-UI2' && <label>Amount<input aria-label="Amount" value={form.amount ?? ''} onChange={(event) => set('amount', event.target.value)} /></label>}
+          {spec.id === 'E10-US2-UI1' && (
+            <>
+              <label>Method<input aria-label="Method" value={form.method ?? ''} onChange={(event) => set('method', event.target.value)} /></label>
+              <label>Reference<input aria-label="Reference" value={form.reference ?? ''} onChange={(event) => set('reference', event.target.value)} /></label>
+            </>
+          )}
+          {spec.id === 'E10-US4-UI2' && <label>Note<input aria-label="Note" value={form.note ?? ''} onChange={(event) => set('note', event.target.value)} /></label>}
+          {(data?.payments ?? [])?.filter((row) => !form.invoice || row.invoiceId === form.invoice).map((row) => <p key={row.id}>{row.kind} {money(Number(row.amount))} · {row.method} · {row.reference}</p>)}
+        </>
+      )}
+      {spec.id === 'E11-US1-UI2' && (
+        <>
+          <label>Name<input aria-label="Offer name" value={form.name ?? ''} onChange={(event) => set('name', event.target.value)} /></label>
+          <label>What it does<input aria-label="What it does" value={form.detail ?? ''} onChange={(event) => set('detail', event.target.value)} /></label>
+        </>
+      )}
+      {spec.id === 'E11-US2-UI1' && (
+        <>
+          <label>Name<input aria-label="Combo name" value={form.name ?? ''} onChange={(event) => set('name', event.target.value)} /></label>
+          <label>Items<input aria-label="Items" value={form.items ?? ''} onChange={(event) => set('items', event.target.value)} /></label>
+          <label>Bundle price<input aria-label="Bundle price" value={form.price ?? ''} onChange={(event) => set('price', event.target.value)} /></label>
+        </>
+      )}
+      {spec.id === 'E11-US3-UI1' && (
+        <section className="panel">
+          {(data?.offers ?? []).map((offer) => <p key={offer.id}>{offer.name}: used {Number(offer.uses || 0)} times. {offer.detail}</p>)}
+        </section>
+      )}
+      {spec.id === 'E12-US1-UI1' && (
+        <div className="kpis">
+          <div className="kpi"><span>Revenue</span><strong>{money(Number(finance?.revenue ?? 0))}</strong></div>
+          <div className="kpi"><span>Commission</span><strong>{money(Number(finance?.commission ?? 0))}</strong></div>
+          <div className="kpi"><span>Expenses</span><strong>{money(Number(finance?.expenses ?? 0))}</strong></div>
+          <div className="kpi"><span>Left</span><strong>{money(left)}</strong></div>
+        </div>
+      )}
+      {spec.id === 'E12-US1-UI4' && (
+        <>
+          <p>Expenses {money(Number(finance?.expenses ?? 0))}</p>
+          {(data?.expenseLines ?? []).map((line) => <p key={line.id}>{line.category}: {money(Number(line.amount))} · {line.date}</p>)}
+          <label>Category<input aria-label="Category" value={form.category ?? ''} onChange={(event) => set('category', event.target.value)} /></label>
+          <label>Amount<input aria-label="Amount" value={form.amount ?? ''} onChange={(event) => set('amount', event.target.value)} /></label>
+          <label>Date<input aria-label="Date" value={form.date ?? ''} onChange={(event) => set('date', event.target.value)} /></label>
+        </>
+      )}
+      {spec.id === 'E12-US2-UI1' && <p>Cake margin unavailable. The recipe has quantities, not an ingredient cost.</p>}
+      {spec.id === 'E12-US3-UI1' && (
+        <Button variant="secondary" onClick={() => downloadBooks(finance, left)}>Download report</Button>
+      )}
+      <Button onClick={() => onSave(form)}>Save {spec.title}</Button>
+    </>
+  )
+}
+
+function downloadBooks(finance: DemoState['finance'], left: number) {
+  const text = `Revenue,${Number(finance?.revenue ?? 0)}\nCommission,${Number(finance?.commission ?? 0)}\nExpenses,${Number(finance?.expenses ?? 0)}\nLeft,${left}\n`
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' }))
+  link.download = 'khaanago-finance.csv'
+  link.click()
+  URL.revokeObjectURL(link.href)
 }
 
 function RecordTable({ spec, data }: { spec: ScreenSpec; data: DemoState | null }) {

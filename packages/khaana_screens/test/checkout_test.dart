@@ -126,4 +126,125 @@ void main() {
     expect(order['food'], 1850);
     expect(order['total'], 2030);
   });
+
+  testWidgets('card payment asks for card details, processes payment, and shows success before review', (tester) async {
+    final api = MemoryKhaanaApi();
+    await api.holdSlot('1830');
+    final session = CheckoutSession();
+    await tester.pumpWidget(KhaanaApp(role: 'customer', api: api, homeId: 'E3-US3-UI1', session: session));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Review order'), findsOneWidget);
+
+    await tester.tap(find.text('Card'));
+    await tester.pump();
+    expect(find.text('Continue to payment'), findsOneWidget);
+
+    await tester.tap(find.text('Continue to payment'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byKey(const Key('gateway-card-holder')), findsOneWidget);
+    expect(find.byKey(const Key('gateway-card-number')), findsOneWidget);
+    expect(find.byKey(const Key('gateway-card-expiry')), findsOneWidget);
+    expect(find.byKey(const Key('gateway-card-cvv')), findsOneWidget);
+    expect(find.byKey(const Key('gateway-wallet-number')), findsNothing);
+
+    Future<void> tapFinder(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pump();
+      await tester.tap(finder);
+      await tester.pump();
+    }
+
+    await tapFinder(find.byKey(const Key('primary-E3-US3-UI2')));
+    expect(find.text('Enter the cardholder name.'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('gateway-card-holder')), 'Ayesha Khan');
+    await tester.enterText(find.byKey(const Key('gateway-card-number')), '4242 4242 4242 4242');
+    await tester.enterText(find.byKey(const Key('gateway-card-expiry')), '12/28');
+    await tester.enterText(find.byKey(const Key('gateway-card-cvv')), '123');
+    await tester.pump();
+
+    await tapFinder(find.byKey(const Key('primary-E3-US3-UI2')));
+
+    expect(find.text('Processing Card payment...'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+
+    expect(find.text('Payment successful'), findsOneWidget);
+    expect(find.text('Card (•••• 4242)'), findsOneWidget);
+    expect(session.paymentAuthorized, isTrue);
+
+    await tapFinder(find.byKey(const Key('primary-E3-US3-UI2')));
+    await tester.pump();
+
+    expect(find.textContaining('Paid via Card (•••• 4242)'), findsOneWidget);
+    await tapFinder(find.text('Place order'));
+    await tester.pump();
+
+    expect(api.orders, hasLength(1));
+    expect(api.orders.first['payment'], 'Card');
+  });
+
+  testWidgets('jazzcash and easypaisa ask for mobile number and handle both success and unsuccessful outcomes', (tester) async {
+    final api = MemoryKhaanaApi();
+    await api.holdSlot('1830');
+    final session = CheckoutSession();
+    await tester.pumpWidget(KhaanaApp(role: 'customer', api: api, homeId: 'E3-US3-UI1', session: session));
+    await tester.pump();
+    await tester.pump();
+
+    Future<void> tapFinder(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pump();
+      await tester.tap(finder);
+      await tester.pump();
+    }
+
+    await tapFinder(find.text('JazzCash'));
+    await tapFinder(find.text('Continue to payment'));
+    await tester.pump();
+
+    expect(find.byKey(const Key('gateway-wallet-number')), findsOneWidget);
+    expect(find.text('JazzCash mobile number'), findsWidgets);
+    expect(find.byKey(const Key('gateway-card-number')), findsNothing);
+
+    await tester.enterText(find.byKey(const Key('gateway-wallet-number')), '03000000000');
+    await tester.pump();
+    await tapFinder(find.byKey(const Key('primary-E3-US3-UI2')));
+    expect(find.text('Processing JazzCash payment...'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+
+    expect(find.text('Payment unsuccessful'), findsOneWidget);
+    expect(api.orders, isEmpty);
+    expect(session.paymentAuthorized, isFalse);
+
+    await tapFinder(find.text('Choose another payment method'));
+    await tester.pump();
+
+    await tapFinder(find.text('Easypaisa'));
+    await tapFinder(find.text('Continue to payment'));
+    await tester.pump();
+
+    expect(find.text('Easypaisa mobile number'), findsWidgets);
+    await tester.enterText(find.byKey(const Key('gateway-wallet-number')), '03001234567');
+    await tester.pump();
+    await tapFinder(find.byKey(const Key('primary-E3-US3-UI2')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+
+    expect(find.text('Payment successful'), findsOneWidget);
+    await tapFinder(find.byKey(const Key('primary-E3-US3-UI2')));
+    await tester.pump();
+    await tapFinder(find.text('Place order'));
+    await tester.pump();
+
+    expect(api.orders, hasLength(1));
+    expect(api.orders.first['payment'], 'Easypaisa');
+  });
 }

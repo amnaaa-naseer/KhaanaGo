@@ -36,7 +36,7 @@ class _KhaanaAppState extends State<KhaanaApp> {
 
   static const _customerTabs = ['E3-US1-UI1', 'E17-US2-UI1', 'E19-US1-UI1', 'E1-US5-UI1'];
   static const _riderTabs = ['E13-US2-UI2', 'E13-US1-UI1', 'E13-US2-UI6', 'E1-US2-UI11'];
-  static const _checkoutIds = {'E3-US1-UI3', 'E4-US1-UI1', 'E3-US2-UI1', 'E14-US2-UI1', 'E5-US3-UI1', 'E3-US3-UI1', 'E3-US2-UI2', 'E3-US4-UI2'};
+  static const _checkoutIds = {'E3-US1-UI3', 'E4-US1-UI1', 'E3-US2-UI1', 'E14-US2-UI1', 'E5-US3-UI1', 'E3-US3-UI1', 'E3-US3-UI2', 'E10-US3-UI1', 'E3-US2-UI2', 'E3-US4-UI2'};
 
   List<String> get _roleTabs => widget.role == 'rider' ? _riderTabs : _customerTabs;
 
@@ -256,7 +256,7 @@ class _KhaanaAppState extends State<KhaanaApp> {
                       embedded: true,
                       session: _session,
                       devTools: _devTools,
-                      onBack: customer && _id == 'E17-US1-UI1' && showBack ? _back : null,
+                      onBack: showBack ? _back : null,
                       onDevToggle: () => setState(() => _devTools = !_devTools),
                       onOpenCatalog: () => setState(() => _showCatalog = !_showCatalog),
                       onOpen: _open,

@@ -19,11 +19,16 @@ class CheckoutSession extends ChangeNotifier {
   bool slotBookable = true;
   String payment = 'Cash on delivery';
   bool simulatePaymentFailure = false;
+  bool paymentAuthorized = false;
+  String? paymentAccountLabel;
+  String? paymentReference;
   String? orderId;
   String? orderCode;
   String? orderStatus;
   Map<String, dynamic>? activeOrder;
   String? _orderSignature;
+
+  bool get isCashOnDelivery => payment == 'Cash on delivery';
 
   int get food => price * qty;
   int get deliveryBase => delivery == 'pooled' ? 120 : 180;
@@ -85,12 +90,33 @@ class CheckoutSession extends ChangeNotifier {
   }
 
   void setPayment(String value) {
-    payment = value;
+    if (payment != value) {
+      payment = value;
+      paymentAuthorized = false;
+      paymentAccountLabel = null;
+      paymentReference = null;
+    } else {
+      payment = value;
+    }
     notifyListeners();
   }
 
   void setPaymentFailure(bool value) {
     simulatePaymentFailure = value;
+    notifyListeners();
+  }
+
+  void authorizePayment({required String accountLabel, required String reference}) {
+    paymentAuthorized = true;
+    paymentAccountLabel = accountLabel;
+    paymentReference = reference;
+    notifyListeners();
+  }
+
+  void clearPaymentAuthorization() {
+    paymentAuthorized = false;
+    paymentAccountLabel = null;
+    paymentReference = null;
     notifyListeners();
   }
 
@@ -111,6 +137,7 @@ class CheckoutSession extends ChangeNotifier {
         'slotId': slotId,
         'delivery': delivery,
         'payment': payment,
+        if (paymentReference != null) 'paymentReference': paymentReference,
         'simulateFailure': simulatePaymentFailure,
         'lines': [
           {'id': itemId, 'qty': qty, 'note': note},

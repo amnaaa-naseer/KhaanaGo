@@ -10,6 +10,8 @@ import 'customer_experience.dart';
 import 'screen_spec.dart';
 import 'tokens.dart';
 
+enum _GatewayStage { form, processing, succeeded, failed }
+
 class ScreenPage extends StatefulWidget {
   const ScreenPage({super.key, required this.spec, required this.api, required this.onOpen, this.role = 'customer', this.embedded = false, this.session, this.devTools = false, this.onBack, this.onDevToggle, this.onOpenCatalog});
 
@@ -44,6 +46,13 @@ class _ScreenPageState extends State<ScreenPage> {
   final _deliveryCode = TextEditingController();
   final _identifier = TextEditingController();
   final _password = TextEditingController();
+  final _cardHolder = TextEditingController();
+  final _cardNumber = TextEditingController();
+  final _cardExpiry = TextEditingController();
+  final _cardCvv = TextEditingController();
+  final _walletPhone = TextEditingController();
+  _GatewayStage _gatewayStage = _GatewayStage.form;
+  String? _gatewayError;
   late final CheckoutSession _ownedSession = CheckoutSession();
   CheckoutSession get _session => widget.session ?? _ownedSession;
 
@@ -86,6 +95,11 @@ class _ScreenPageState extends State<ScreenPage> {
     _deliveryCode.dispose();
     _identifier.dispose();
     _password.dispose();
+    _cardHolder.dispose();
+    _cardNumber.dispose();
+    _cardExpiry.dispose();
+    _cardCvv.dispose();
+    _walletPhone.dispose();
     super.dispose();
   }
 
@@ -724,9 +738,14 @@ class _ScreenPageState extends State<ScreenPage> {
   }
 
   Future<void> _place() async {
+    if (!_session.isCashOnDelivery && !_session.paymentAuthorized) {
+      widget.onOpen('E3-US3-UI2');
+      return;
+    }
     try {
       final order = await widget.api.placeOrder(_session.orderBody());
       _session.rememberOrder(order);
+      _session.clearPaymentAuthorization();
       widget.onOpen('E17-US1-UI1');
     } on ApiException catch (err) {
       setState(() => _notice = err.message);
@@ -756,6 +775,10 @@ class _ScreenPageState extends State<ScreenPage> {
         return _slotChoice(data);
       case 'E3-US3-UI1':
         return _paymentChoice();
+      case 'E3-US3-UI2':
+        return _paymentGateway();
+      case 'E10-US3-UI1':
+        return _paymentFailedScreen();
       case 'E3-US2-UI2':
         return _review();
       case 'E3-US4-UI2':
@@ -1044,7 +1067,310 @@ class _ScreenPageState extends State<ScreenPage> {
         value: _session.simulatePaymentFailure,
         onChanged: _session.setPaymentFailure,
       ),
-      _primary('Review order', () => widget.onOpen('E3-US2-UI2')),
+      _primary(
+        _session.isCashOnDelivery ? 'Review order' : 'Continue to payment',
+        () => widget.onOpen(_session.isCashOnDelivery ? 'E3-US2-UI2' : 'E3-US3-UI2'),
+      ),
+    ]);
+  }
+
+  String get _gatewayMethod => _session.isCashOnDelivery ? 'Card' : _session.payment;
+
+  Future<void> _submitGatewayPayment() async {
+    final method = _gatewayMethod;
+    late final String accountLabel;
+    late final bool declineByInput;
+
+    if (method == 'Card') {
+      final holder = _cardHolder.text.trim();
+      final digits = _cardNumber.text.replaceAll(RegExp(r'\D'), '');
+      final expiry = _cardExpiry.text.trim();
+      final cvv = _cardCvv.text.replaceAll(RegExp(r'\D'), '');
+      if (holder.isEmpty) {
+        setState(() => _gatewayError = 'Enter the cardholder name.');
+        return;
+      }
+      if (digits.length < 13 || digits.length > 19) {
+        setState(() => _gatewayError = 'Enter a valid 13 to 19 digit card number.');
+        return;
+      }
+      final expMatch = RegExp(r'^(\d{2})\/(\d{2})$').firstMatch(expiry);
+      final month = expMatch == null ? 0 : int.tryParse(expMatch.group(1)!) ?? 0;
+      if (expMatch == null || month < 1 || month > 12) {
+        setState(() => _gatewayError = 'Enter expiry in MM/YY format.');
+        return;
+      }
+      if (cvv.length < 3 || cvv.length > 4) {
+        setState(() => _gatewayError = 'Enter a valid 3 or 4 digit CVV.');
+        return;
+      }
+      accountLabel = '•••• ${digits.substring(digits.length - 4)}';
+      declineByInput = digits.endsWith('0000');
+    } else {
+      final digits = _walletPhone.text.replaceAll(RegExp(r'\D'), '');
+      if (!RegExp(r'^(03\d{9}|923\d{9})$').hasMatch(digits)) {
+        setState(() => _gatewayError = 'Enter a valid $method mobile number (e.g. 03001234567).');
+        return;
+      }
+      accountLabel = '${digits.substring(0, 4)}••••${digits.substring(digits.length - 3)}';
+      declineByInput = digits.endsWith('0000');
+    }
+
+    setState(() {
+      _gatewayError = null;
+      _gatewayStage = _GatewayStage.processing;
+    });
+
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+
+    if (_session.simulatePaymentFailure || declineByInput) {
+      _session.clearPaymentAuthorization();
+      setState(() {
+        _gatewayStage = _GatewayStage.failed;
+        _gatewayError = method == 'Card'
+            ? 'Payment unsuccessful. Your card was declined and no amount was charged.'
+            : 'Payment unsuccessful. The $method transaction could not be completed.';
+      });
+      return;
+    }
+
+    final suffix = (DateTime.now().millisecondsSinceEpoch % 900000) + 100000;
+    _session.authorizePayment(accountLabel: accountLabel, reference: 'TXN-$suffix');
+    setState(() {
+      _gatewayStage = _GatewayStage.succeeded;
+      _gatewayError = null;
+    });
+  }
+
+  Widget _gatewaySummaryRow(String label, String value, {Color? valueColor}) {
+    return Padding(
+      padding: const EdgeInsets.only(top: KhaanaSpace.s2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.muted)),
+          Text(value, style: KhaanaType.bodySmall.copyWith(fontWeight: FontWeight.w700, color: valueColor ?? KhaanaColors.ink)),
+        ],
+      ),
+    );
+  }
+
+  Widget _paymentGateway() {
+    final method = _gatewayMethod;
+    if (_gatewayStage == _GatewayStage.processing) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        KhaanaCard(
+          child: Column(children: [
+            const SizedBox(height: KhaanaSpace.s3),
+            const CircularProgressIndicator(color: KhaanaColors.brand),
+            const SizedBox(height: KhaanaSpace.s4),
+            Text('Processing $method payment...', style: KhaanaType.title, textAlign: TextAlign.center),
+            const SizedBox(height: KhaanaSpace.s2),
+            Text(
+              'Authorizing Rs ${_session.total} with $method. Please wait.',
+              style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.muted),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: KhaanaSpace.s3),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: KhaanaSpace.s3),
+          child: KhaanaButton(
+            key: const Key('primary-E3-US3-UI2'),
+            label: 'Processing payment...',
+            loading: true,
+            onPressed: () {},
+          ),
+        ),
+      ]);
+    }
+
+    if (_gatewayStage == _GatewayStage.succeeded) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        KhaanaCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.check_circle, color: KhaanaColors.ok, size: 28),
+              const SizedBox(width: KhaanaSpace.s2),
+              Expanded(child: Text('Payment successful', style: KhaanaType.title.copyWith(color: KhaanaColors.ok))),
+            ]),
+            const SizedBox(height: KhaanaSpace.s2),
+            Text('Your $method payment of Rs ${_session.total} was confirmed.', style: KhaanaType.body),
+            const SizedBox(height: KhaanaSpace.s2),
+            const Divider(height: KhaanaSpace.s4, color: KhaanaColors.line),
+            _gatewaySummaryRow('Method', '$method (${_session.paymentAccountLabel ?? ''})'),
+            _gatewaySummaryRow('Reference', _session.paymentReference ?? ''),
+            _gatewaySummaryRow('Amount paid', 'Rs ${_session.total}'),
+            _gatewaySummaryRow('Status', 'Successful', valueColor: KhaanaColors.ok),
+          ]),
+        ),
+        _primary('Review order', () => widget.onOpen('E3-US2-UI2')),
+      ]);
+    }
+
+    if (_gatewayStage == _GatewayStage.failed) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        KhaanaCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.cancel, color: KhaanaColors.full, size: 28),
+              const SizedBox(width: KhaanaSpace.s2),
+              Expanded(child: Text('Payment unsuccessful', style: KhaanaType.title.copyWith(color: KhaanaColors.full))),
+            ]),
+            const SizedBox(height: KhaanaSpace.s2),
+            Text(
+              _gatewayError ?? 'Your payment did not go through. Your order has not been placed.',
+              style: KhaanaType.body,
+            ),
+            const SizedBox(height: KhaanaSpace.s2),
+            const Divider(height: KhaanaSpace.s4, color: KhaanaColors.line),
+            _gatewaySummaryRow('Method', method),
+            _gatewaySummaryRow('Amount', 'Rs ${_session.total}'),
+            _gatewaySummaryRow('Status', 'Unsuccessful', valueColor: KhaanaColors.full),
+          ]),
+        ),
+        _primary('Try again', () => setState(() {
+          _gatewayStage = _GatewayStage.form;
+          _gatewayError = null;
+        })),
+        const SizedBox(height: KhaanaSpace.s2),
+        KhaanaButton(
+          label: 'Choose another payment method',
+          variant: KhaanaButtonVariant.secondary,
+          onPressed: () {
+            if (widget.onBack != null) {
+              widget.onBack!();
+            } else {
+              widget.onOpen('E3-US3-UI1');
+            }
+          },
+        ),
+      ]);
+    }
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      KhaanaCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$method payment', style: KhaanaType.eyebrow),
+          const SizedBox(height: KhaanaSpace.s1),
+          Text('Rs ${_session.total}', style: KhaanaType.display),
+          const SizedBox(height: KhaanaSpace.s1),
+          Text('${_session.vendorName} · Slot ${_session.slotLabel}', style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.muted)),
+        ]),
+      ),
+      const SizedBox(height: KhaanaSpace.s3),
+      KhaanaCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(method == 'Card' ? 'Card details' : '$method mobile number', style: KhaanaType.heading),
+          const SizedBox(height: KhaanaSpace.s3),
+          if (method == 'Card') ...[
+            TextField(
+              key: const Key('gateway-card-holder'),
+              controller: _cardHolder,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Cardholder name', hintText: 'Ayesha Khan'),
+            ),
+            const SizedBox(height: KhaanaSpace.s3),
+            TextField(
+              key: const Key('gateway-card-number'),
+              controller: _cardNumber,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d\s]'))],
+              maxLength: 19,
+              decoration: const InputDecoration(labelText: 'Card number', hintText: '4242 4242 4242 4242', counterText: ''),
+            ),
+            const SizedBox(height: KhaanaSpace.s3),
+            Row(children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('gateway-card-expiry'),
+                  controller: _cardExpiry,
+                  keyboardType: TextInputType.datetime,
+                  maxLength: 5,
+                  decoration: const InputDecoration(labelText: 'Expiry (MM/YY)', hintText: '12/28', counterText: ''),
+                ),
+              ),
+              const SizedBox(width: KhaanaSpace.s3),
+              Expanded(
+                child: TextField(
+                  key: const Key('gateway-card-cvv'),
+                  controller: _cardCvv,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  maxLength: 4,
+                  decoration: const InputDecoration(labelText: 'CVV', hintText: '123', counterText: ''),
+                ),
+              ),
+            ]),
+          ] else ...[
+            TextField(
+              key: const Key('gateway-wallet-number'),
+              controller: _walletPhone,
+              keyboardType: TextInputType.phone,
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\d+\s-]'))],
+              maxLength: 13,
+              decoration: InputDecoration(labelText: '$method mobile number', hintText: '03001234567', counterText: ''),
+            ),
+          ],
+          const SizedBox(height: KhaanaSpace.s2),
+          Text(
+            method == 'Card'
+                ? 'Demo gateway: use a card ending in 0000 or toggle below to test an unsuccessful payment.'
+                : 'Demo gateway: use a number ending in 0000 or toggle below to test an unsuccessful payment.',
+            style: KhaanaType.caption,
+          ),
+          SwitchListTile(
+            key: const Key('gateway-simulate-failure'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Simulate unsuccessful payment'),
+            value: _session.simulatePaymentFailure,
+            onChanged: _session.setPaymentFailure,
+          ),
+        ]),
+      ),
+      if (_gatewayError != null) ...[
+        const SizedBox(height: KhaanaSpace.s3),
+        Container(
+          padding: const EdgeInsets.all(KhaanaSpace.s3),
+          decoration: BoxDecoration(
+            color: KhaanaColors.cream,
+            borderRadius: BorderRadius.circular(KhaanaRadius.button),
+            border: Border.all(color: KhaanaColors.full),
+          ),
+          child: Row(children: [
+            const Icon(Icons.error_outline, color: KhaanaColors.full),
+            const SizedBox(width: KhaanaSpace.s2),
+            Expanded(child: Text(_gatewayError!, style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.full, fontWeight: FontWeight.w600))),
+          ]),
+        ),
+      ],
+      _primary('Pay Rs ${_session.total}', _submitGatewayPayment),
+    ]);
+  }
+
+  Widget _paymentFailedScreen() {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      KhaanaCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.cancel, color: KhaanaColors.full, size: 28),
+            const SizedBox(width: KhaanaSpace.s2),
+            Expanded(child: Text('Order not placed', style: KhaanaType.title.copyWith(color: KhaanaColors.full))),
+          ]),
+          const SizedBox(height: KhaanaSpace.s2),
+          const Text('Your payment could not be processed. Try again or choose another payment method.', style: KhaanaType.body),
+        ]),
+      ),
+      _primary('Try again', () => widget.onOpen('E3-US3-UI2')),
+      const SizedBox(height: KhaanaSpace.s2),
+      KhaanaButton(
+        label: 'Choose another method',
+        variant: KhaanaButtonVariant.secondary,
+        onPressed: () => widget.onOpen('E3-US3-UI1'),
+      ),
     ]);
   }
 
@@ -1052,6 +1378,11 @@ class _ScreenPageState extends State<ScreenPage> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text('${_session.qty} × ${_session.itemName} · ${_session.vendorName}'),
       Text('Slot ${_session.slotLabel} · ${_session.delivery} · ${_session.payment}'),
+      if (!_session.isCashOnDelivery && _session.paymentAuthorized)
+        Text(
+          'Paid via ${_session.payment} (${_session.paymentAccountLabel}) · ${_session.paymentReference}',
+          style: KhaanaType.bodySmall.copyWith(color: KhaanaColors.ok, fontWeight: FontWeight.w700),
+        ),
       Text('Food Rs ${_session.food}'),
       Text('Delivery Rs ${_session.deliveryFee}'),
       if (_session.discount > 0) Text('Discount − Rs ${_session.discount}', style: KhaanaType.body.copyWith(color: KhaanaColors.ok)),

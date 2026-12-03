@@ -132,7 +132,7 @@ void main() {
     expect(find.text('Shift earnings'), findsNothing);
   });
 
-  testWidgets('rider Ratings tab opens ratings screen and updates automatically when customer adds a review', (tester) async {
+  testWidgets('rider Profile -> My ratings opens ratings screen and updates automatically when customer adds a review', (tester) async {
     final api = MemoryKhaanaApi();
     final deliveredAt = DateTime.utc(2026, 12, 3, 18).toIso8601String();
     api.orders.add({
@@ -154,7 +154,12 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    await tester.tap(find.text('Ratings'));
+    expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Ratings')), findsNothing);
+
+    await tester.tap(find.text('Profile'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('My ratings'));
     await tester.pump();
     await tester.pump();
 

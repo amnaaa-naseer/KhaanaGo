@@ -50,7 +50,6 @@ class _KhaanaAppState extends State<KhaanaApp> {
     'E13-US2-UI2',
     'E13-US1-UI1',
     'E13-US2-UI6',
-    'E18-US2-UI1',
     'E1-US2-UI11',
   ];
   static const _checkoutIds = {
@@ -299,10 +298,6 @@ class _KhaanaAppState extends State<KhaanaApp> {
                         NavigationDestination(
                           icon: Icon(Icons.account_balance_wallet_outlined),
                           label: 'Earnings',
-                        ),
-                        NavigationDestination(
-                          icon: Icon(Icons.star_outline),
-                          label: 'Ratings',
                         ),
                         NavigationDestination(
                           icon: Icon(Icons.person_outline),

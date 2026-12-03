@@ -144,7 +144,7 @@ Leave the card in **Ready**. Do not press **Hand to rider** yet. That button mar
 1. Open the rider app and sign in as `03007654321` / `password12`. Press **Continue**.
 2. Stay on the rider home.
 
-Expected: the home screen is **Home: offline and online**. A ready alert for this order number appears, with a way to pick it up, without opening the hidden screen list. The bottom bar is Home, Deliveries, Earnings, Ratings, and Profile.
+Expected: the home screen is **Home: offline and online**. A ready alert for this order number appears, with a way to pick it up, without opening the hidden screen list. The bottom bar is Home, Deliveries, Earnings, and Profile.
 
 ### 10. Rider pickup
 
@@ -179,12 +179,12 @@ Expected: if this is the first delivered order, **Revenue** reads **Rs 2,030**. 
 
 Expected: the rider card displays **Thanks! Saved 5 ★ review for Hamza Ali.** and the button changes to **Update review**. Pressing **Submit review** without selecting a star shows **Please select a star rating.**
 
-### 12c. Rider opens Ratings and sees live updates
+### 12c. Rider opens My ratings and sees live updates
 
-1. On the rider app (`http://127.0.0.1:7358`), tap **Ratings** in the bottom bar (or open **Profile** → **My ratings**).
-2. If you want to verify real-time updates, keep the rider app open on **Ratings** while the customer submits or updates a review in **12b**.
+1. On the rider app (`http://127.0.0.1:7358`), tap **Profile** in the bottom bar and open **My ratings**.
+2. If you want to verify real-time updates, keep **My ratings** open while the customer submits or updates a review in **12b**.
 
-Expected: **My ratings** opens with **Rider rating overview** (average rating, star icons, **Based on N customer ratings**, **Average**, **Total ratings**, and **5-star trips**) and **Recent comments** showing the customer name, order ID, star badge, date, and review text. The **Ratings** tab polls every 2 seconds and updates automatically when a customer adds or edits a rating and review (you can also press **Refresh ratings**).
+Expected: **My ratings** opens with **Rider rating overview** (average rating, star icons, **Based on N customer ratings**, **Average**, **Total ratings**, and **5-star trips**) and **Recent comments** showing the customer name, order ID, star badge, date, and review text. The screen polls every 2 seconds and updates automatically when a customer adds or edits a rating and review (you can also press **Refresh ratings**).
 
 ### 13. Admin view
 
@@ -330,8 +330,7 @@ Epics: E1 rider registration and profile, E13 dispatch and navigation, E14 pooli
 1. **Home** is **Home: offline and online**, the online screen and the ready alert.
 2. Press **Deliveries**. Expected: if the order is still out for delivery, this is **Head to pickup** and shows the order. If it is already delivered, the screen says there is no active delivery, with **Refresh deliveries**.
 3. Press **Earnings**. Expected: the heading is **Shift summary**. It shows deliveries and earnings for what this rider has completed. A waiting-fee rate is not shown, because that rate is not decided.
-4. Press **Ratings**. Expected: the heading is **My ratings**, showing **Rider rating overview** (average rating, total ratings, 5-star trips) and **Recent comments** with customer reviews. It updates automatically every 2 seconds when a customer submits or updates a review, and includes **Refresh ratings**.
-5. Press **Profile**. Expected: the heading is **Rider profile**, with fields for details, vehicle type, and document status, plus links to **Delivery history**, **My ratings**, and **Settings**.
+4. Press **Profile**. Expected: the heading is **Rider profile**, with fields for details, vehicle type, and document status, plus links to **Delivery history**, **My ratings**, and **Settings**. Open **My ratings** to view **Rider rating overview** and **Recent comments** (which update automatically every 2 seconds when a customer submits or updates a review, and include **Refresh ratings**).
 
 ### Screen list, in this order
 

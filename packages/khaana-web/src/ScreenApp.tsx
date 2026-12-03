@@ -91,6 +91,10 @@ export function ScreenApp({ role, homeId }: { role: 'vendor' | 'admin'; homeId: 
     return saved
   })
   const [id, setId] = useState(() => {
+    try {
+      const requested = new URLSearchParams(window.location.search).get('screen')
+      if (requested && list.some((screen) => screen.id === requested)) return requested
+    } catch { /* keep the saved screen */ }
     const saved = readSession(role)
     if (role === 'vendor' && saved?.role === 'vendor_staff') return 'E7-US3-UI1'
     return stored(`khaanago:${role}:screen`, homeId)

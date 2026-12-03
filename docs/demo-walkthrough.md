@@ -99,11 +99,23 @@ Expected: the delivery screen is **Delivery type**. Trying to select **Pooled** 
 
 ### 5. Pay
 
-1. Select **Cash on delivery**. The other methods on this screen are JazzCash, Easypaisa, and Card. Leave cash selected for this order.
+1. Select **Cash on delivery**. Leave cash selected for this first order, or follow **5b** below to test **Card**, **JazzCash**, or **Easypaisa**.
 2. Press **Review order**.
 3. Check the summary, then press **Place order**.
 
 Expected: the method screen is **Payment method**. The review reads **1 × Chocolate fudge cake · BakeCharm**, the slot you held, **express**, **Cash on delivery**, **Food Rs 1850**, **Delivery Rs 180**, and **Total Rs 2030**. Place order opens **Live tracking**. The large line is **Ready by** the slot time, with **pm** in lower case. The stepper highlights **Placed**. Expand **Order KG-…** and you see **1 × Chocolate fudge cake** and **Cash on delivery**.
+
+### 5b. Choosing a different payment method (Card, JazzCash, or Easypaisa)
+
+1. On **Payment method**, select **Card**, **JazzCash**, or **Easypaisa** instead of **Cash on delivery**.
+2. Press **Continue to payment**. That opens **Payment gateway handoff**.
+3. Fill in the payment details:
+   - For **Card**: enter **Cardholder name** (e.g. `Ayesha Khan`), **Card number** (13–19 digits, e.g. `4242 4242 4242 4242`), **Expiry (MM/YY)** (e.g. `12/28`), and **CVV** (e.g. `123`).
+   - For **JazzCash** or **Easypaisa**: enter a valid mobile number (e.g. `03001234567`).
+4. Press **Pay Rs 2030**.
+5. Once confirmation appears, press **Review order**, then press **Place order**.
+
+Expected: pressing **Pay Rs 2030** shows **Processing [method] payment...**, then **Payment successful** with **Method**, **Reference** (`TXN-…`), **Amount paid**, and **Status: Successful**. On **Review order**, a green confirmation line reads **Paid via [method] (…) · TXN-…** before placing the order.
 
 ### 6. Vendor receives it
 
@@ -132,7 +144,7 @@ Leave the card in **Ready**. Do not press **Hand to rider** yet. That button mar
 1. Open the rider app and sign in as `03007654321` / `password12`. Press **Continue**.
 2. Stay on the rider home.
 
-Expected: the home screen is **Home: offline and online**. A ready alert for this order number appears, with a way to pick it up, without opening the hidden screen list. The bottom bar is Home, Deliveries, Earnings, and Profile.
+Expected: the home screen is **Home: offline and online**. A ready alert for this order number appears, with a way to pick it up, without opening the hidden screen list. The bottom bar is Home, Deliveries, Earnings, Ratings, and Profile.
 
 ### 10. Rider pickup
 
@@ -156,6 +168,23 @@ Expected: the customer headline becomes **Delivered**, and **Delivered** is high
 3. On the customer app, press **Orders**.
 
 Expected: if this is the first delivered order, **Revenue** reads **Rs 2,030**. **Finance** opens **Finance dashboard** and shows **Revenue Rs 2,030**, **Commission Rs 278**, **Expenses Rs 1,200**, and **Left Rs 552**. It does not list invoice rows. The delivered cash order is still recorded as **INV-** plus the order number, status **Pending – COD**, total **Rs 2,030**. The customer **Orders** tab lists the same order as **Delivered**.
+
+### 12b. Customer rates and reviews the rider
+
+1. On the customer app, stay on **Orders** and tap the **Delivered** order (e.g. `KG-1042` or the order just delivered).
+2. In the rider detail card (showing **Hamza Ali**, **Motorbike**, and **Code …**), find **Rate your rider**.
+3. Tap a star rating (1 to 5 stars, e.g. 5 stars).
+4. In the text field with placeholder **Leave a review**, type a review (e.g. `Super polite and right on time`).
+5. Press **Submit review**.
+
+Expected: the rider card displays **Thanks! Saved 5 ★ review for Hamza Ali.** and the button changes to **Update review**. Pressing **Submit review** without selecting a star shows **Please select a star rating.**
+
+### 12c. Rider opens Ratings and sees live updates
+
+1. On the rider app (`http://127.0.0.1:7358`), tap **Ratings** in the bottom bar (or open **Profile** → **My ratings**).
+2. If you want to verify real-time updates, keep the rider app open on **Ratings** while the customer submits or updates a review in **12b**.
+
+Expected: **My ratings** opens with **Rider rating overview** (average rating, star icons, **Based on N customer ratings**, **Average**, **Total ratings**, and **5-star trips**) and **Recent comments** showing the customer name, order ID, star badge, date, and review text. The **Ratings** tab polls every 2 seconds and updates automatically when a customer adds or edits a rating and review (you can also press **Refresh ratings**).
 
 ### 13. Admin view
 
@@ -243,7 +272,7 @@ Do this after Flow 1 so **Orders** has the delivered cake. Open anything that is
 
 ### Bottom bar
 
-1. Press **Orders**. Expected: the delivered order is listed. Press the row to return to tracking.
+1. Press **Orders**. Expected: the delivered order is listed. Tap the delivered order to open its tracking screen, view the rider card (**Hamza Ali**, **Motorbike**, **Code …**), select stars, enter text in **Leave a review**, and press **Submit review** (or **Update review**).
 2. Press **Assistant**. The screen is **Assistant chat**. Type anything and press **Send**. Expected: the reply is **I can open your latest order or the kitchen board.** Say that this reply is scripted. No model is claimed.
 3. Press **Profile**. Expected: the heading is **Profile**, with fields for name, mobile, and email. **Save** shows **Saved.** It does not by itself change the number used for rider contact.
 
@@ -301,7 +330,8 @@ Epics: E1 rider registration and profile, E13 dispatch and navigation, E14 pooli
 1. **Home** is **Home: offline and online**, the online screen and the ready alert.
 2. Press **Deliveries**. Expected: if the order is still out for delivery, this is **Head to pickup** and shows the order. If it is already delivered, the screen says there is no active delivery, with **Refresh deliveries**.
 3. Press **Earnings**. Expected: the heading is **Shift summary**. It shows deliveries and earnings for what this rider has completed. A waiting-fee rate is not shown, because that rate is not decided.
-4. Press **Profile**. Expected: the heading is **Rider profile**, with fields for details, vehicle type, and document status.
+4. Press **Ratings**. Expected: the heading is **My ratings**, showing **Rider rating overview** (average rating, total ratings, 5-star trips) and **Recent comments** with customer reviews. It updates automatically every 2 seconds when a customer submits or updates a review, and includes **Refresh ratings**.
+5. Press **Profile**. Expected: the heading is **Rider profile**, with fields for details, vehicle type, and document status, plus links to **Delivery history**, **My ratings**, and **Settings**.
 
 ### Screen list, in this order
 
@@ -465,13 +495,13 @@ Expected: Finance and Inventory are not in the sidebar. Staff stay on **Live Ord
 
 The owner **Menu** still lists **Chicken karahi** from Lazeez and the sold-out brownie. A customer cart cannot mix BakeCharm with Lazeez, and the customer cannot buy the brownie.
 
-### Failed card, only if you have time
+### Failed card, JazzCash, or Easypaisa payment
 
-1. On the customer payment screen, long-press the title until developer controls appear.
-2. Turn on **Simulate a failed card payment**.
-3. Choose **Card** and place the order.
+1. On **Payment method**, choose **Card**, **JazzCash**, or **Easypaisa** and press **Continue to payment**.
+2. On **Payment gateway handoff**, enter valid details, or turn on **Simulate unsuccessful payment** (or use a card/mobile number ending in `0000`).
+3. Press **Pay Rs …**.
 
-Expected: the order is not confirmed. Turn the switch off before any later order.
+Expected: after **Processing [method] payment...**, the screen shows **Payment unsuccessful** with the decline message, **Status: Unsuccessful**, and buttons to **Try again** or **Choose another payment method**. No order is placed. Turn **Simulate unsuccessful payment** off before any later order.
 
 ## If you are asked
 
